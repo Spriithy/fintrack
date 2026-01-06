@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
-import type { Transaction, TransactionCreate } from '@/types'
+import type { Transaction, TransactionCreate, TransactionUpdate } from '@/types'
 
 interface TransactionFilters {
   portfolio_id?: number
   type?: string
+  asset_id?: number
   from?: string
   to?: string
 }
@@ -16,6 +17,7 @@ export function useTransactions(filters: TransactionFilters = {}) {
       const params = new URLSearchParams()
       if (filters.portfolio_id) params.set('portfolio_id', String(filters.portfolio_id))
       if (filters.type) params.set('type', filters.type)
+      if (filters.asset_id) params.set('asset_id', String(filters.asset_id))
       if (filters.from) params.set('from', filters.from)
       if (filters.to) params.set('to', filters.to)
 
@@ -50,12 +52,12 @@ export function useCreateTransaction() {
   })
 }
 
-export function useBulkCreateTransactions() {
+export function useUpdateTransaction() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (transactions: TransactionCreate[]) => {
-      const { data } = await api.post<Transaction[]>('/transactions/bulk', transactions)
+    mutationFn: async ({ id, ...transaction }: TransactionUpdate & { id: number }) => {
+      const { data } = await api.put<Transaction>(`/transactions/${id}`, transaction)
       return data
     },
     onSuccess: () => {
@@ -70,6 +72,20 @@ export function useDeleteTransaction() {
   return useMutation({
     mutationFn: async (id: number) => {
       await api.delete(`/transactions/${id}`)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['transactions'] })
+    },
+  })
+}
+
+export function useBulkCreateTransactions() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (transactions: TransactionCreate[]) => {
+      const { data } = await api.post<Transaction[]>('/transactions/bulk', transactions)
+      return data
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] })

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
-import type { Portfolio, PortfolioCreate } from '@/types'
+import type { Portfolio, PortfolioCreate, PortfolioUpdate } from '@/types'
 
 export function usePortfolios() {
   return useQuery({
@@ -41,7 +41,7 @@ export function useUpdatePortfolio() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async ({ id, ...portfolio }: Partial<Portfolio> & { id: number }) => {
+    mutationFn: async ({ id, ...portfolio }: PortfolioUpdate & { id: number }) => {
       const { data } = await api.put<Portfolio>(`/portfolios/${id}`, portfolio)
       return data
     },

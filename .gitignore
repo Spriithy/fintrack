@@ -29,6 +29,8 @@ build/
 *.sqlite
 *.sqlite3
 data/
+*.db-shm
+*.db-wal
 
 # Logs
 *.log

@@ -1,7 +1,8 @@
 from datetime import date
 from fastapi import APIRouter, HTTPException, Query, status
+from sqlalchemy.orm import joinedload
 
-from app.models import Portfolio, Transaction
+from app.models import Portfolio, Transaction, Asset
 from app.schemas import TransactionCreate, TransactionUpdate, TransactionResponse
 from app.dependencies import CurrentUser, DbSession
 
@@ -14,11 +15,13 @@ async def list_transactions(
     db: DbSession,
     portfolio_id: int | None = Query(None),
     type: str | None = Query(None),
+    asset_id: int | None = Query(None),
     from_date: date | None = Query(None, alias="from"),
     to_date: date | None = Query(None, alias="to"),
 ):
     query = (
         db.query(Transaction)
+        .options(joinedload(Transaction.asset))
         .join(Portfolio)
         .filter(Portfolio.user_id == current_user.id)
     )
@@ -27,12 +30,14 @@ async def list_transactions(
         query = query.filter(Transaction.portfolio_id == portfolio_id)
     if type:
         query = query.filter(Transaction.type == type)
+    if asset_id:
+        query = query.filter(Transaction.asset_id == asset_id)
     if from_date:
-        query = query.filter(Transaction.date >= from_date)
+        query = query.filter(Transaction.execution_date >= from_date)
     if to_date:
-        query = query.filter(Transaction.date <= to_date)
+        query = query.filter(Transaction.execution_date <= to_date)
 
-    return query.order_by(Transaction.date.desc()).all()
+    return query.order_by(Transaction.execution_date.desc()).all()
 
 
 @router.post("", response_model=TransactionResponse, status_code=status.HTTP_201_CREATED)
@@ -48,10 +53,21 @@ async def create_transaction(
     if not portfolio:
         raise HTTPException(status_code=404, detail="Portfolio not found")
 
+    # Validate asset exists if provided
+    if transaction_data.asset_id:
+        asset = db.query(Asset).filter(Asset.id == transaction_data.asset_id).first()
+        if not asset:
+            raise HTTPException(status_code=404, detail="Asset not found")
+
     transaction = Transaction(**transaction_data.model_dump())
     db.add(transaction)
     db.commit()
     db.refresh(transaction)
+
+    # Load asset relationship
+    if transaction.asset_id:
+        db.refresh(transaction, ["asset"])
+
     return transaction
 
 
@@ -70,12 +86,22 @@ async def bulk_create_transactions(
     if len(portfolios) != len(portfolio_ids):
         raise HTTPException(status_code=404, detail="One or more portfolios not found")
 
+    # Validate all assets exist
+    asset_ids = {t.asset_id for t in transactions_data if t.asset_id}
+    if asset_ids:
+        assets = db.query(Asset).filter(Asset.id.in_(asset_ids)).all()
+        if len(assets) != len(asset_ids):
+            raise HTTPException(status_code=404, detail="One or more assets not found")
+
     transactions = [Transaction(**t.model_dump()) for t in transactions_data]
     db.add_all(transactions)
     db.commit()
 
     for t in transactions:
         db.refresh(t)
+        if t.asset_id:
+            db.refresh(t, ["asset"])
+
     return transactions
 
 
@@ -83,6 +109,7 @@ async def bulk_create_transactions(
 async def get_transaction(transaction_id: int, current_user: CurrentUser, db: DbSession):
     transaction = (
         db.query(Transaction)
+        .options(joinedload(Transaction.asset))
         .join(Portfolio)
         .filter(Transaction.id == transaction_id, Portfolio.user_id == current_user.id)
         .first()
@@ -108,12 +135,22 @@ async def update_transaction(
     if not transaction:
         raise HTTPException(status_code=404, detail="Transaction not found")
 
+    # Validate asset exists if being updated
+    if transaction_data.asset_id is not None:
+        if transaction_data.asset_id:  # Not removing, but setting new asset
+            asset = db.query(Asset).filter(Asset.id == transaction_data.asset_id).first()
+            if not asset:
+                raise HTTPException(status_code=404, detail="Asset not found")
+
     update_data = transaction_data.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(transaction, key, value)
 
     db.commit()
     db.refresh(transaction)
+    if transaction.asset_id:
+        db.refresh(transaction, ["asset"])
+
     return transaction
 
 
