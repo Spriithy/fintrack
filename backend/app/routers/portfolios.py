@@ -1,10 +1,11 @@
 from datetime import datetime
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, UploadFile, File, status
 
 from app.models import Portfolio
-from app.schemas import PortfolioCreate, PortfolioUpdate, PortfolioResponse
+from app.schemas import PortfolioCreate, PortfolioUpdate, PortfolioResponse, ImportResultResponse, PreviewResultResponse
 from app.schemas.portfolio_summary import PortfolioSummary, DividendSummaryResponse
 from app.services import PortfolioCalculator
+from app.services.import_service import IBKRImportService
 from app.dependencies import CurrentUser, DbSession
 
 router = APIRouter(prefix="/api/portfolios", tags=["portfolios"])
@@ -113,3 +114,115 @@ async def get_monthly_dividends(
 
     calculator = PortfolioCalculator(db, portfolio_id, portfolio.currency)
     return calculator.compute_monthly_dividends(year)
+
+
+@router.post("/{portfolio_id}/import/ibkr", response_model=ImportResultResponse)
+async def import_ibkr_csv(
+    portfolio_id: int,
+    file: UploadFile = File(...),
+    current_user: CurrentUser = None,
+    db: DbSession = None,
+):
+    """
+    Import Interactive Brokers activity statement CSV.
+
+    Parses trades, dividends, deposits/withdrawals, and interest.
+    Creates assets automatically for unknown symbols.
+    Merges withholding tax into dividend transactions.
+    """
+    # Validate file type
+    if not file.filename or not file.filename.lower().endswith(".csv"):
+        raise HTTPException(status_code=400, detail="File must be a CSV")
+
+    # Read file content
+    content = await file.read()
+
+    # Validate file size (10MB max)
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File too large (max 10MB)")
+
+    try:
+        service = IBKRImportService(db, portfolio_id, current_user.id)
+        result = service.import_file(content)
+
+        return ImportResultResponse(
+            total_rows=result.total_rows,
+            success_count=result.success_count,
+            error_count=result.error_count,
+            skipped_count=result.skipped_count,
+            items=[
+                {
+                    "row_number": item.row_number,
+                    "status": item.status,
+                    "transaction_type": item.transaction_type,
+                    "symbol": item.symbol,
+                    "amount": item.amount,
+                    "error_message": item.error_message,
+                }
+                for item in result.items
+            ],
+            created_assets=result.created_assets,
+            created_transaction_ids=result.created_transaction_ids,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Import failed: {str(e)}")
+
+
+@router.post("/{portfolio_id}/import/ibkr/preview", response_model=PreviewResultResponse)
+async def preview_ibkr_csv(
+    portfolio_id: int,
+    file: UploadFile = File(...),
+    current_user: CurrentUser = None,
+    db: DbSession = None,
+):
+    """
+    Preview Interactive Brokers activity statement CSV (dry run).
+
+    Parses the file and returns what would be imported without committing.
+    Use this to verify the parser before actually importing.
+    """
+    # Validate file type
+    if not file.filename or not file.filename.lower().endswith(".csv"):
+        raise HTTPException(status_code=400, detail="File must be a CSV")
+
+    # Read file content
+    content = await file.read()
+
+    # Validate file size (10MB max)
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File too large (max 10MB)")
+
+    try:
+        service = IBKRImportService(db, portfolio_id, current_user.id)
+        result = service.preview_file(content)
+
+        return PreviewResultResponse(
+            total_rows=result.total_rows,
+            items=[
+                {
+                    "row_number": item.row_number,
+                    "transaction_type": item.transaction_type,
+                    "execution_date": item.execution_date,
+                    "symbol": item.symbol,
+                    "quantity": item.quantity,
+                    "price": item.price,
+                    "amount": item.amount,
+                    "currency": item.currency,
+                    "fees": item.fees,
+                    "taxes": item.taxes,
+                    "fx_rate": item.fx_rate,
+                    "notes": item.notes,
+                    "asset_exists": item.asset_exists,
+                    "isin": item.isin,
+                }
+                for item in result.items
+            ],
+            new_assets=result.new_assets,
+            errors=result.errors,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Preview failed: {str(e)}")

@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 from app.schemas.asset import AssetResponse
 
-TransactionType = Literal["DEPOSIT", "WITHDRAWAL", "BUY", "SELL", "DIVIDEND", "INTEREST", "FEE"]
+TransactionType = Literal["DEPOSIT", "WITHDRAWAL", "BUY", "SELL", "DIVIDEND", "INTEREST", "FEE", "OPTION_PREMIUM", "FOREX"]
 
 
 class TransactionBase(BaseModel):
@@ -19,6 +19,7 @@ class TransactionBase(BaseModel):
     currency: str = "EUR"
     fees: Decimal = Decimal("0")
     taxes: Decimal = Decimal("0")
+    fx_rate: Decimal | None = None
     notes: str | None = None
 
 
@@ -37,6 +38,7 @@ class TransactionUpdate(BaseModel):
     currency: str | None = None
     fees: Decimal | None = None
     taxes: Decimal | None = None
+    fx_rate: Decimal | None = None
     notes: str | None = None
 
 

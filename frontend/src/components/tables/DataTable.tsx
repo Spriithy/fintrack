@@ -3,10 +3,17 @@ import {
   useReactTable,
   getCoreRowModel,
   getSortedRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
   flexRender,
   type ColumnDef,
   type SortingState,
+  type ColumnFiltersState,
+  type PaginationState,
 } from '@tanstack/react-table'
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
+
+export type { ColumnFiltersState }
 import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
 
 export type TableDensity = 'compact' | 'normal'
@@ -17,6 +24,8 @@ interface DataTableProps<TData> {
   columns: ColumnDef<TData, any>[]
   density?: TableDensity
   sortable?: boolean
+  columnFilters?: ColumnFiltersState
+  pageSize?: number
   onRowClick?: (row: TData) => void
   emptyMessage?: string
   emptyIcon?: React.ReactNode
@@ -38,21 +47,32 @@ export function DataTable<TData>({
   columns,
   density = 'compact',
   sortable = true,
+  columnFilters = [],
+  pageSize = 50,
   onRowClick,
   emptyMessage = 'Aucune donnée',
   emptyIcon,
 }: DataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([])
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize,
+  })
 
   const table = useReactTable({
     data,
     columns,
     state: {
       sorting,
+      columnFilters,
+      pagination,
     },
     onSortingChange: setSorting,
+    onPaginationChange: setPagination,
     getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: sortable ? getSortedRowModel() : undefined,
+    getPaginationRowModel: getPaginationRowModel(),
   })
 
   const styles = densityStyles[density]
@@ -67,6 +87,10 @@ export function DataTable<TData>({
       </div>
     )
   }
+
+  const pageCount = table.getPageCount()
+  const currentPage = table.getState().pagination.pageIndex
+  const totalRows = table.getFilteredRowModel().rows.length
 
   return (
     <div className="bg-surface border border-border rounded-xl overflow-hidden">
@@ -127,6 +151,46 @@ export function DataTable<TData>({
           </tbody>
         </table>
       </div>
+      {pageCount > 1 && (
+        <div className="flex items-center justify-between px-4 py-3 border-t border-border">
+          <span className="text-sm text-muted-foreground">
+            {totalRows} résultat{totalRows > 1 ? 's' : ''}
+          </span>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => table.setPageIndex(0)}
+              disabled={!table.getCanPreviousPage()}
+              className="p-1.5 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronsLeft className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => table.previousPage()}
+              disabled={!table.getCanPreviousPage()}
+              className="p-1.5 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="px-3 text-sm tabular-nums">
+              {currentPage + 1} / {pageCount}
+            </span>
+            <button
+              onClick={() => table.nextPage()}
+              disabled={!table.getCanNextPage()}
+              className="p-1.5 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => table.setPageIndex(pageCount - 1)}
+              disabled={!table.getCanNextPage()}
+              className="p-1.5 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronsRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

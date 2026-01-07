@@ -104,7 +104,7 @@ export interface AssetEvent {
 }
 
 // Transaction/Operation types
-export type TransactionType = 'DEPOSIT' | 'WITHDRAWAL' | 'BUY' | 'SELL' | 'DIVIDEND' | 'INTEREST' | 'FEE'
+export type TransactionType = 'DEPOSIT' | 'WITHDRAWAL' | 'BUY' | 'SELL' | 'DIVIDEND' | 'INTEREST' | 'FEE' | 'OPTION_PREMIUM' | 'FOREX'
 
 export const TRANSACTION_TYPES: { value: TransactionType; label: string }[] = [
   { value: 'DEPOSIT', label: 'Dépôt' },
@@ -114,6 +114,8 @@ export const TRANSACTION_TYPES: { value: TransactionType; label: string }[] = [
   { value: 'DIVIDEND', label: 'Dividende' },
   { value: 'INTEREST', label: 'Intérêts' },
   { value: 'FEE', label: 'Frais' },
+  { value: 'OPTION_PREMIUM', label: 'Prime option' },
+  { value: 'FOREX', label: 'Change' },
 ]
 
 export interface Transaction {
@@ -176,19 +178,29 @@ export interface PositionSummary {
   symbol: string
   name: string
   asset_type: string
+  asset_currency: string       // Native currency of the asset (e.g., USD for US stocks)
   quantity: string
-  average_cost: string
-  total_cost_basis: string
-  total_dividends: string
+  average_cost: string         // In asset's native currency
+  total_cost_basis: string     // In portfolio's base currency
+  total_dividends: string      // In portfolio's base currency
+  total_dividends_native: string // In asset's native currency
   realized_pnl: string
   yield_on_cost: string
 }
 
+export interface CashBalance {
+  currency: string
+  amount: string             // Amount in native currency
+  amount_in_base: string     // Amount converted to portfolio base currency
+  fx_rate: string | null     // FX rate used for conversion (null if base currency)
+}
+
 export interface PortfolioSummary {
   portfolio_id: number
-  currency: string
+  currency: string           // Portfolio base currency
   total_cost_basis: string
-  cash_balance: string
+  cash_balance: string       // Total cash in base currency
+  cash_balances: CashBalance[] // Per-currency breakdown
   total_value: string
   total_dividends: string
   total_realized_pnl: string
@@ -212,4 +224,69 @@ export interface DividendSummaryResponse {
   year: number
   months: MonthlyDividend[]
   total_year: string
+}
+
+// Import preview types
+export interface PreviewItem {
+  row_number: number
+  transaction_type: TransactionType
+  execution_date: string
+  symbol: string | null
+  quantity: string | null
+  price: string | null
+  amount: string
+  currency: string
+  fees: string
+  taxes: string
+  fx_rate: string | null
+  notes: string | null
+  asset_exists: boolean
+  isin: string | null
+}
+
+export interface OpenPosition {
+  symbol: string
+  quantity: string
+  currency: string
+  cost_basis: string
+  market_value: string
+  unrealized_pnl: string
+}
+
+export interface CashSummary {
+  currency: string
+  ending_cash: string
+  total_deposits: string
+  total_withdrawals: string
+  total_dividends: string
+  total_withholding_tax: string
+  total_commissions: string
+}
+
+export interface PreviewResult {
+  total_rows: number
+  items: PreviewItem[]
+  new_assets: string[]
+  errors: string[]
+  open_positions: OpenPosition[]
+  cash_summary: CashSummary[]
+}
+
+export interface ImportResultItem {
+  row_number: number
+  status: 'success' | 'error' | 'skipped'
+  transaction_type: string
+  symbol: string | null
+  amount: string
+  error_message: string | null
+}
+
+export interface ImportResult {
+  total_rows: number
+  success_count: number
+  error_count: number
+  skipped_count: number
+  items: ImportResultItem[]
+  created_assets: string[]
+  created_transaction_ids: number[]
 }

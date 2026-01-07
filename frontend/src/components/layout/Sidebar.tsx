@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
-import { TrendingUp, LayoutDashboard, Wallet, LogOut, Palette } from 'lucide-react'
+import { TrendingUp, LayoutDashboard, Wallet, LogOut, Palette, Upload, Settings } from 'lucide-react'
 
-export type PageType = 'dashboard' | 'portfolios'
+export type PageType = 'dashboard' | 'portfolios' | 'import-test' | 'admin'
 
 interface SidebarProps {
   currentPage: PageType
@@ -100,6 +100,24 @@ export function Sidebar({ currentPage, onNavigate, onLogout }: SidebarProps) {
           label="Portefeuilles"
           isActive={currentPage === 'portfolios'}
           onClick={() => onNavigate('portfolios')}
+        />
+
+        <div className="px-3 mb-2 mt-6">
+          <span className="text-[10px] uppercase tracking-wider text-muted-foreground/70 font-medium px-1">
+            Outils
+          </span>
+        </div>
+        <NavItem
+          icon={<Upload className="w-5 h-5" />}
+          label="Import IBKR"
+          isActive={currentPage === 'import-test'}
+          onClick={() => onNavigate('import-test')}
+        />
+        <NavItem
+          icon={<Settings className="w-5 h-5" />}
+          label="Administration"
+          isActive={currentPage === 'admin'}
+          onClick={() => onNavigate('admin')}
         />
       </nav>
 

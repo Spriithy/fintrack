@@ -18,6 +18,8 @@ class Transaction(Base):
     - DIVIDEND: Receiving dividend payment
     - INTEREST: Interest earned
     - FEE: Standalone fee
+    - OPTION_PREMIUM: Option premium received (positive) or paid (negative)
+    - FOREX: Currency exchange (negative = outflow, positive = inflow)
     """
     __tablename__ = "transactions"
 
@@ -41,6 +43,9 @@ class Transaction(Base):
     # Costs
     fees: Mapped[Decimal] = mapped_column(Numeric(18, 2), default=Decimal("0"))
     taxes: Mapped[Decimal] = mapped_column(Numeric(18, 2), default=Decimal("0"))
+
+    # FX rate to EUR at execution time (for non-EUR transactions)
+    fx_rate: Mapped[Decimal | None] = mapped_column(Numeric(18, 6), nullable=True)
 
     notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

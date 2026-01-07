@@ -3,6 +3,8 @@ import { PortfoliosPage } from './components/portfolios'
 import { LoginPage } from './components/auth/LoginPage'
 import { AppLayout, type PageType } from './components/layout'
 import { DashboardPage } from './components/dashboard'
+import { ImportTestPage } from './components/import'
+import { AdminPage } from './components/admin'
 import { TrendingUp } from 'lucide-react'
 
 function App() {
@@ -67,6 +69,8 @@ function App() {
       {currentPage === 'portfolios' && (
         <PortfoliosPage initialSelectedId={selectedPortfolioId} />
       )}
+      {currentPage === 'import-test' && <ImportTestPage />}
+      {currentPage === 'admin' && <AdminPage />}
     </AppLayout>
   )
 }

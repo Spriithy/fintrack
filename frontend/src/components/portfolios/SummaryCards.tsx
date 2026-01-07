@@ -60,9 +60,23 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
         <p className="font-display text-2xl text-accent tabular-nums">
           {formatCurrency(cashBalance, currency)}
         </p>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Disponible
-        </p>
+        {/* Per-currency breakdown */}
+        {summary.cash_balances && summary.cash_balances.length > 0 ? (
+          <div className="mt-2 space-y-0.5">
+            {summary.cash_balances.map((bal) => (
+              <div key={bal.currency} className="flex justify-between text-xs text-muted-foreground">
+                <span>{formatCurrency(Number(bal.amount), bal.currency)}</span>
+                {bal.fx_rate && (
+                  <span className="text-[10px]">@{Number(bal.fx_rate).toFixed(4)}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Disponible
+          </p>
+        )}
       </div>
 
       {/* Assets Value Card */}

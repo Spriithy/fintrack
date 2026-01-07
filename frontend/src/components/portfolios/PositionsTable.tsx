@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { createColumnHelper } from '@tanstack/react-table'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { DataTable } from '@/components/tables'
-import { formatCurrency } from '@/lib/utils'
+import { formatCurrencyCode } from '@/lib/utils'
 import type { PositionSummary } from '@/types'
 
 interface PositionsTableProps {
@@ -11,6 +11,22 @@ interface PositionsTableProps {
 }
 
 const columnHelper = createColumnHelper<PositionSummary>()
+
+/**
+ * Format quantity with fixed 2 decimals, dimmed decimal part
+ */
+function formatQuantityAligned(value: number | string): { integer: string; decimal: string } {
+  const num = typeof value === 'string' ? parseFloat(value) : value
+  const formatted = num.toLocaleString('fr-FR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+  const parts = formatted.split(',')
+  return {
+    integer: parts[0],
+    decimal: parts[1] || '00',
+  }
+}
 
 export function PositionsTable({ positions, currency }: PositionsTableProps) {
   const columns = useMemo(
@@ -44,35 +60,67 @@ export function PositionsTable({ positions, currency }: PositionsTableProps) {
       }),
       columnHelper.accessor('quantity', {
         header: 'Quantité',
-        cell: (info) => (
-          <div className="text-right tabular-nums text-foreground">
-            {Number(info.getValue()).toLocaleString('fr-FR', { maximumFractionDigits: 4 })}
-          </div>
-        ),
+        cell: (info) => {
+          const { integer, decimal } = formatQuantityAligned(info.getValue())
+          return (
+            <div className="text-right tabular-nums text-foreground">
+              {integer}
+              <span className="text-muted-foreground">,{decimal}</span>
+            </div>
+          )
+        },
       }),
       columnHelper.accessor('average_cost', {
         header: 'Coût moyen',
-        cell: (info) => (
-          <div className="text-right tabular-nums text-muted-foreground">
-            {formatCurrency(info.getValue(), currency)}
-          </div>
-        ),
+        cell: (info) => {
+          const position = info.row.original
+          return (
+            <div className="text-right tabular-nums text-muted-foreground">
+              {formatCurrencyCode(info.getValue(), position.asset_currency)}
+            </div>
+          )
+        },
       }),
       columnHelper.accessor('total_cost_basis', {
         header: 'Coût total',
         cell: (info) => (
           <div className="text-right tabular-nums font-medium text-foreground">
-            {formatCurrency(info.getValue(), currency)}
+            {formatCurrencyCode(info.getValue(), currency)}
           </div>
         ),
       }),
       columnHelper.accessor('total_dividends', {
         header: 'Dividendes',
         cell: (info) => {
-          const value = Number(info.getValue())
+          const position = info.row.original
+          const valueBase = Number(info.getValue()) || 0
+          const valueNative = Number(position.total_dividends_native) || 0
+          const isNonBaseCurrency = position.asset_currency !== currency
+
+          if (valueBase === 0 && valueNative === 0) {
+            return (
+              <div className="text-right tabular-nums text-muted-foreground">
+                {formatCurrencyCode(0, currency)}
+              </div>
+            )
+          }
+
           return (
-            <div className={`text-right tabular-nums ${value > 0 ? 'text-positive' : 'text-muted-foreground'}`}>
-              {formatCurrency(value, currency)}
+            <div className="text-right tabular-nums">
+              {isNonBaseCurrency ? (
+                <>
+                  <div className="text-positive">
+                    {formatCurrencyCode(valueNative, position.asset_currency)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {formatCurrencyCode(valueBase, currency)}
+                  </div>
+                </>
+              ) : (
+                <div className={valueBase > 0 ? 'text-positive' : 'text-muted-foreground'}>
+                  {formatCurrencyCode(valueBase, currency)}
+                </div>
+              )}
             </div>
           )
         },
@@ -96,7 +144,7 @@ export function PositionsTable({ positions, currency }: PositionsTableProps) {
                 }`}
               >
                 {value >= 0 ? '+' : ''}
-                {formatCurrency(value, currency)}
+                {formatCurrencyCode(value, currency)}
               </span>
             </div>
           )

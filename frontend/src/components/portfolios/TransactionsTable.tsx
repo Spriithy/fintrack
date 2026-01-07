@@ -5,7 +5,7 @@ import { Pencil, Trash2, Plus, Receipt } from 'lucide-react'
 import { DataTable } from '@/components/tables'
 import { useTransactions, useDeleteTransaction } from '@/hooks/useTransactions'
 import { TRANSACTION_TYPES, type Transaction } from '@/types'
-import { formatDate, formatCurrency } from '@/lib/utils'
+import { formatDate, formatCurrencyCode } from '@/lib/utils'
 import { TransactionModal } from './TransactionModal'
 import { DeleteConfirmDialog } from './DeleteConfirmDialog'
 
@@ -16,6 +16,22 @@ interface TransactionsTableProps {
 
 const columnHelper = createColumnHelper<Transaction>()
 
+/**
+ * Format quantity with fixed 2 decimals, dimmed decimal part
+ */
+function formatQuantityAligned(value: number | string): { integer: string; decimal: string } {
+  const num = typeof value === 'string' ? parseFloat(value) : value
+  const formatted = num.toLocaleString('fr-FR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+  const parts = formatted.split(',')
+  return {
+    integer: parts[0],
+    decimal: parts[1] || '00',
+  }
+}
+
 const TYPE_STYLES: Record<string, string> = {
   DEPOSIT: 'bg-positive/15 text-positive',
   DIVIDEND: 'bg-positive/15 text-positive',
@@ -24,6 +40,7 @@ const TYPE_STYLES: Record<string, string> = {
   FEE: 'bg-negative/15 text-negative',
   BUY: 'bg-accent/15 text-accent',
   SELL: 'bg-primary/15 text-primary',
+  FOREX: 'bg-muted text-muted-foreground',
 }
 
 export function TransactionsTable({ portfolioId, currency }: TransactionsTableProps) {
@@ -33,6 +50,17 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null)
   const [deletingTransaction, setDeletingTransaction] = useState<Transaction | null>(null)
+  const [showForex, setShowForex] = useState(false)
+
+  const forexCount = useMemo(() => {
+    if (!transactions) return 0
+    return transactions.filter((t) => t.type === 'FOREX').length
+  }, [transactions])
+
+  const columnFilters = useMemo(() => {
+    if (showForex) return []
+    return [{ id: 'type', value: 'FOREX' }]
+  }, [showForex])
 
   const handleCreate = () => {
     setEditingTransaction(null)
@@ -78,6 +106,13 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
             </span>
           )
         },
+        filterFn: (row, columnId, filterValue) => {
+          const value = row.getValue(columnId) as string
+          if (Array.isArray(filterValue)) {
+            return !filterValue.includes(value)
+          }
+          return value !== filterValue
+        },
       }),
       columnHelper.accessor('asset', {
         header: 'Actif',
@@ -94,9 +129,14 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
         header: 'Qté',
         cell: (info) => {
           const qty = info.getValue()
+          if (!qty) {
+            return <div className="text-right tabular-nums text-muted-foreground">-</div>
+          }
+          const { integer, decimal } = formatQuantityAligned(Number(qty))
           return (
-            <div className="text-right tabular-nums text-muted-foreground">
-              {qty ? Number(qty).toLocaleString('fr-FR') : '-'}
+            <div className="text-right tabular-nums text-foreground">
+              {integer}
+              <span className="text-muted-foreground">,{decimal}</span>
             </div>
           )
         },
@@ -108,7 +148,7 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
           const tx = info.row.original
           return (
             <div className="text-right tabular-nums text-muted-foreground">
-              {price ? formatCurrency(Number(price), tx.currency) : '-'}
+              {price ? formatCurrencyCode(Number(price), tx.currency) : '-'}
             </div>
           )
         },
@@ -119,7 +159,7 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
           const tx = info.row.original
           return (
             <div className="text-right tabular-nums font-medium text-foreground">
-              {formatCurrency(Number(info.getValue()), tx.currency)}
+              {formatCurrencyCode(Number(info.getValue()), tx.currency)}
             </div>
           )
         },
@@ -128,10 +168,21 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
         header: 'Frais',
         cell: (info) => {
           const fees = Number(info.getValue())
+          return (
+            <div className="text-right tabular-nums text-muted-foreground">
+              {fees > 0 ? formatCurrencyCode(fees, currency) : '-'}
+            </div>
+          )
+        },
+      }),
+      columnHelper.accessor('taxes', {
+        header: 'Taxes',
+        cell: (info) => {
+          const taxes = Number(info.getValue())
           const tx = info.row.original
           return (
             <div className="text-right tabular-nums text-muted-foreground">
-              {fees > 0 ? formatCurrency(fees, tx.currency) : '-'}
+              {taxes > 0 ? formatCurrencyCode(taxes, tx.currency) : '-'}
             </div>
           )
         },
@@ -193,7 +244,20 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-lg text-foreground">Opérations</h2>
+        <div className="flex items-center gap-4">
+          <h2 className="font-display text-lg text-foreground">Opérations</h2>
+          {forexCount > 0 && (
+            <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showForex}
+                onChange={(e) => setShowForex(e.target.checked)}
+                className="rounded border-border"
+              />
+              Afficher change ({forexCount})
+            </label>
+          )}
+        </div>
         <Button
           onPress={handleCreate}
           className="inline-flex items-center gap-2 px-3 py-1.5 text-sm bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary-hover transition-colors pressed:scale-[0.98]"
@@ -207,6 +271,7 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
         <DataTable
           data={transactions}
           columns={columns}
+          columnFilters={columnFilters}
           density="compact"
         />
       ) : (
