@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Button } from 'react-aria-components'
-import { Plus, Briefcase, TrendingUp, ArrowRight } from 'lucide-react'
+import { Plus, Briefcase, TrendingUp } from 'lucide-react'
 import { usePortfolios, useDeletePortfolio } from '@/hooks/usePortfolios'
+import { PageHeader } from '@/components/layout'
 import { PortfolioModal } from './PortfolioModal'
 import { DeleteConfirmDialog } from './DeleteConfirmDialog'
 import { PortfolioCard } from './PortfolioCard'
@@ -9,11 +10,25 @@ import { PortfolioDetail } from './PortfolioDetail'
 import { BulkTransactionEntry } from './BulkTransactionEntry'
 import type { Portfolio } from '@/types'
 
-export function PortfoliosPage() {
+interface PortfoliosPageProps {
+  initialSelectedId?: number | null
+}
+
+export function PortfoliosPage({ initialSelectedId }: PortfoliosPageProps) {
   const { data: portfolios, isLoading, error } = usePortfolios()
   const deletePortfolio = useDeletePortfolio()
 
   const [selectedPortfolio, setSelectedPortfolio] = useState<Portfolio | null>(null)
+
+  // Handle navigation from dashboard
+  useEffect(() => {
+    if (initialSelectedId && portfolios) {
+      const portfolio = portfolios.find(p => p.id === initialSelectedId)
+      if (portfolio) {
+        setSelectedPortfolio(portfolio)
+      }
+    }
+  }, [initialSelectedId, portfolios])
   const [showBulkEntry, setShowBulkEntry] = useState(false)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingPortfolio, setEditingPortfolio] = useState<Portfolio | null>(null)
@@ -108,64 +123,58 @@ export function PortfoliosPage() {
     )
   }
 
+  const portfolioCount = portfolios?.length ?? 0
+  const subtitle = portfolioCount === 0
+    ? 'Commencez par créer votre premier portefeuille'
+    : `${portfolioCount} portefeuille${portfolioCount > 1 ? 's' : ''} actif${portfolioCount > 1 ? 's' : ''}`
+
   return (
-    <div className="space-y-8 animate-fade-in">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-        <div className="space-y-1">
-          <p className="text-sm font-medium text-accent uppercase tracking-wider">Vue d'ensemble</p>
-          <h1 className="font-display text-4xl text-foreground">
-            Mes Portefeuilles
-          </h1>
-          <p className="text-muted-foreground mt-2">
-            {portfolios?.length === 0
-              ? 'Commencez par créer votre premier portefeuille'
-              : `${portfolios?.length} portefeuille${(portfolios?.length ?? 0) > 1 ? 's' : ''} actif${(portfolios?.length ?? 0) > 1 ? 's' : ''}`
-            }
-          </p>
-        </div>
-        <Button
-          onPress={handleCreate}
-          className="inline-flex items-center gap-2 px-5 py-3 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary-hover transition-all pressed:scale-[0.98] shadow-sm group"
-        >
-          <Plus className="w-5 h-5" />
-          <span>Nouveau portefeuille</span>
-          <ArrowRight className="w-4 h-4 opacity-0 -ml-2 group-hover:opacity-100 group-hover:ml-0 transition-all" />
-        </Button>
-      </div>
+    <div className="space-y-6 animate-fade-in">
+      <PageHeader
+        title="Portefeuilles"
+        subtitle={subtitle}
+        actions={
+          <Button
+            onPress={handleCreate}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary-hover transition-all pressed:scale-[0.98]"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Nouveau</span>
+          </Button>
+        }
+      />
 
       {/* Portfolio Grid or Empty State */}
       {portfolios?.length === 0 ? (
-        <div className="empty-state rounded-xl p-12 text-center animate-fade-in-up">
-          <div className="max-w-md mx-auto space-y-6">
-            <div className="w-16 h-16 rounded-2xl bg-accent-muted mx-auto flex items-center justify-center">
-              <TrendingUp className="w-8 h-8 text-accent" />
+        <div className="empty-state rounded-xl p-10 text-center animate-fade-in-up">
+          <div className="max-w-md mx-auto space-y-5">
+            <div className="w-14 h-14 rounded-xl bg-accent-muted mx-auto flex items-center justify-center">
+              <TrendingUp className="w-7 h-7 text-accent" />
             </div>
             <div className="space-y-2">
-              <h2 className="font-display text-2xl text-foreground">
+              <h2 className="font-display text-xl text-foreground">
                 Bienvenue dans votre espace
               </h2>
-              <p className="text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Créez votre premier portefeuille pour commencer à suivre vos investissements.
-                Vous pourrez y ajouter vos opérations et visualiser vos performances.
               </p>
             </div>
             <Button
               onPress={handleCreate}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary-hover transition-all pressed:scale-[0.98] group"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary-hover transition-all pressed:scale-[0.98]"
             >
-              <Plus className="w-5 h-5" />
+              <Plus className="w-4 h-4" />
               <span>Créer mon premier portefeuille</span>
             </Button>
           </div>
         </div>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {portfolios?.map((portfolio, index) => (
             <div
               key={portfolio.id}
               className="animate-fade-in-up opacity-0"
-              style={{ animationDelay: `${index * 0.05}s`, animationFillMode: 'forwards' }}
+              style={{ animationDelay: `${index * 0.03}s`, animationFillMode: 'forwards' }}
             >
               <PortfolioCard
                 portfolio={portfolio}
