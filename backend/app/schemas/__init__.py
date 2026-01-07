@@ -3,6 +3,13 @@ from app.schemas.portfolio import PortfolioCreate, PortfolioUpdate, PortfolioRes
 from app.schemas.asset import AssetCreate, AssetUpdate, AssetResponse
 from app.schemas.asset_event import AssetEventCreate, AssetEventUpdate, AssetEventResponse
 from app.schemas.transaction import TransactionCreate, TransactionUpdate, TransactionResponse
+from app.schemas.portfolio_summary import (
+    PositionSummary,
+    PortfolioSummary,
+    AssetDividend,
+    MonthlyDividend,
+    DividendSummaryResponse,
+)
 
 __all__ = [
     "Token",
@@ -21,4 +28,9 @@ __all__ = [
     "TransactionCreate",
     "TransactionUpdate",
     "TransactionResponse",
+    "PositionSummary",
+    "PortfolioSummary",
+    "AssetDividend",
+    "MonthlyDividend",
+    "DividendSummaryResponse",
 ]

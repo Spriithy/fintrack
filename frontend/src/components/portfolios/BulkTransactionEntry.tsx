@@ -63,7 +63,8 @@ const createEmptyRow = (currency: string): RowData => ({
   isValid: false,
 })
 
-const ASSET_TYPES_SHORT: TransactionType[] = ['BUY', 'SELL', 'DIVIDEND']
+const TRANSACTION_TYPES_WITH_ASSET: TransactionType[] = ['BUY', 'SELL', 'DIVIDEND']
+const TRANSACTION_TYPES_WITH_QTY_PRICE: TransactionType[] = ['BUY', 'SELL']
 
 export function BulkTransactionEntry({ portfolio, onBack, onSuccess }: BulkTransactionEntryProps) {
   const [rows, setRows] = useState<RowData[]>(() => [
@@ -92,8 +93,8 @@ export function BulkTransactionEntry({ portfolio, onBack, onSuccess }: BulkTrans
 
         const updated = { ...row, [field]: value }
 
-        // Auto-calculate amount when quantity and price change
-        if ((field === 'quantity' || field === 'price') && ASSET_TYPES_SHORT.includes(updated.type)) {
+        // Auto-calculate amount when quantity and price change (only for BUY/SELL)
+        if ((field === 'quantity' || field === 'price') && TRANSACTION_TYPES_WITH_QTY_PRICE.includes(updated.type)) {
           const qty = parseFloat(updated.quantity) || 0
           const prc = parseFloat(updated.price) || 0
           if (qty && prc) {
@@ -104,8 +105,10 @@ export function BulkTransactionEntry({ portfolio, onBack, onSuccess }: BulkTrans
         // Validate row
         updated.errors = []
         if (!updated.execution_date) updated.errors.push('Date requise')
-        if (ASSET_TYPES_SHORT.includes(updated.type)) {
+        if (TRANSACTION_TYPES_WITH_ASSET.includes(updated.type)) {
           if (!updated.asset_symbol.trim()) updated.errors.push('Actif requis')
+        }
+        if (TRANSACTION_TYPES_WITH_QTY_PRICE.includes(updated.type)) {
           if (!updated.quantity || parseFloat(updated.quantity) <= 0) updated.errors.push('Quantité requise')
           if (!updated.price || parseFloat(updated.price) <= 0) updated.errors.push('Prix requis')
         }
@@ -158,7 +161,7 @@ export function BulkTransactionEntry({ portfolio, onBack, onSuccess }: BulkTrans
       const assetsToCreate = new Map<string, { symbol: string; asset_type: AssetType }>()
 
       for (const row of validRows) {
-        if (ASSET_TYPES_SHORT.includes(row.type) && row.asset_symbol) {
+        if (TRANSACTION_TYPES_WITH_ASSET.includes(row.type) && row.asset_symbol) {
           const existingAsset = findAssetBySymbol(row.asset_symbol)
           if (!existingAsset && !assetsToCreate.has(row.asset_symbol.toUpperCase())) {
             assetsToCreate.set(row.asset_symbol.toUpperCase(), {
@@ -185,7 +188,7 @@ export function BulkTransactionEntry({ portfolio, onBack, onSuccess }: BulkTrans
       const transactions: TransactionCreate[] = validRows.map((row) => {
         let assetId: number | null = null
 
-        if (ASSET_TYPES_SHORT.includes(row.type) && row.asset_symbol) {
+        if (TRANSACTION_TYPES_WITH_ASSET.includes(row.type) && row.asset_symbol) {
           const existingAsset = findAssetBySymbol(row.asset_symbol)
           if (existingAsset) {
             assetId = existingAsset.id
@@ -202,8 +205,8 @@ export function BulkTransactionEntry({ portfolio, onBack, onSuccess }: BulkTrans
           type: row.type,
           execution_date: row.execution_date,
           asset_id: assetId,
-          quantity: ASSET_TYPES_SHORT.includes(row.type) ? row.quantity : null,
-          price: ASSET_TYPES_SHORT.includes(row.type) ? row.price : null,
+          quantity: TRANSACTION_TYPES_WITH_QTY_PRICE.includes(row.type) ? row.quantity : null,
+          price: TRANSACTION_TYPES_WITH_QTY_PRICE.includes(row.type) ? row.price : null,
           amount: row.amount,
           currency: row.currency,
           fees: row.fees || '0',
@@ -316,7 +319,8 @@ export function BulkTransactionEntry({ portfolio, onBack, onSuccess }: BulkTrans
           </thead>
           <tbody>
             {rows.map((row, index) => {
-              const isAssetRow = ASSET_TYPES_SHORT.includes(row.type)
+              const isAssetRow = TRANSACTION_TYPES_WITH_ASSET.includes(row.type)
+              const isQtyPriceRow = TRANSACTION_TYPES_WITH_QTY_PRICE.includes(row.type)
               return (
                 <tr
                   key={row.id}
@@ -377,7 +381,7 @@ export function BulkTransactionEntry({ portfolio, onBack, onSuccess }: BulkTrans
                     )}
                   </td>
                   <td className="px-1 py-1">
-                    {isAssetRow ? (
+                    {isQtyPriceRow ? (
                       <input
                         type="number"
                         step="any"
@@ -391,7 +395,7 @@ export function BulkTransactionEntry({ portfolio, onBack, onSuccess }: BulkTrans
                     )}
                   </td>
                   <td className="px-1 py-1">
-                    {isAssetRow ? (
+                    {isQtyPriceRow ? (
                       <input
                         type="number"
                         step="any"
@@ -411,8 +415,8 @@ export function BulkTransactionEntry({ portfolio, onBack, onSuccess }: BulkTrans
                       value={row.amount}
                       onChange={(e) => updateRow(row.id, 'amount', e.target.value)}
                       placeholder="0.00"
-                      readOnly={isAssetRow}
-                      className={`w-full px-2 py-2 text-sm rounded-md focus:outline-none focus:ring-1 focus:ring-primary/50 tabular-nums font-medium transition-colors ${isAssetRow ? 'bg-primary-muted/30 text-primary cursor-default' : 'bg-transparent hover:bg-muted/50 focus:bg-muted'}`}
+                      readOnly={isQtyPriceRow}
+                      className={`w-full px-2 py-2 text-sm rounded-md focus:outline-none focus:ring-1 focus:ring-primary/50 tabular-nums font-medium transition-colors ${isQtyPriceRow ? 'bg-primary-muted/30 text-primary cursor-default' : 'bg-transparent hover:bg-muted/50 focus:bg-muted'}`}
                     />
                   </td>
                   <td className="px-1 py-1">
@@ -532,7 +536,7 @@ export function BulkTransactionEntry({ portfolio, onBack, onSuccess }: BulkTrans
       {/* Help Text */}
       <div className="text-xs text-muted-foreground/70 space-y-0.5 pt-6">
         <p>• Les actifs non existants seront créés automatiquement</p>
-        <p>• Le montant est calculé pour les achats, ventes et dividendes</p>
+        <p>• Le montant est calculé automatiquement pour les achats et ventes</p>
       </div>
     </div>
   )

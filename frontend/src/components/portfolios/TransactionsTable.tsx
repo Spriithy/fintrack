@@ -36,7 +36,7 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
 
   const confirmDelete = async () => {
     if (deletingTransaction) {
-      await deleteTransaction.mutateAsync(deletingTransaction.id)
+      await deleteTransaction.mutateAsync({ id: deletingTransaction.id, portfolioId })
       setDeletingTransaction(null)
     }
   }

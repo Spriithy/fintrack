@@ -1,7 +1,10 @@
-from fastapi import APIRouter, HTTPException, status
+from datetime import datetime
+from fastapi import APIRouter, HTTPException, Query, status
 
 from app.models import Portfolio
 from app.schemas import PortfolioCreate, PortfolioUpdate, PortfolioResponse
+from app.schemas.portfolio_summary import PortfolioSummary, DividendSummaryResponse
+from app.services import PortfolioCalculator
 from app.dependencies import CurrentUser, DbSession
 
 router = APIRouter(prefix="/api/portfolios", tags=["portfolios"])
@@ -70,3 +73,43 @@ async def delete_portfolio(portfolio_id: int, current_user: CurrentUser, db: DbS
 
     db.delete(portfolio)
     db.commit()
+
+
+@router.get("/{portfolio_id}/summary", response_model=PortfolioSummary)
+async def get_portfolio_summary(
+    portfolio_id: int,
+    current_user: CurrentUser,
+    db: DbSession,
+):
+    """Get portfolio summary with positions, cash balance, and metrics."""
+    portfolio = db.query(Portfolio).filter(
+        Portfolio.id == portfolio_id,
+        Portfolio.user_id == current_user.id,
+    ).first()
+    if not portfolio:
+        raise HTTPException(status_code=404, detail="Portfolio not found")
+
+    calculator = PortfolioCalculator(db, portfolio_id, portfolio.currency)
+    return calculator.compute_summary()
+
+
+@router.get("/{portfolio_id}/dividends/monthly", response_model=DividendSummaryResponse)
+async def get_monthly_dividends(
+    portfolio_id: int,
+    current_user: CurrentUser,
+    db: DbSession,
+    year: int | None = Query(None, description="Year to filter by. Defaults to current year."),
+):
+    """Get monthly dividend breakdown by asset for a portfolio."""
+    portfolio = db.query(Portfolio).filter(
+        Portfolio.id == portfolio_id,
+        Portfolio.user_id == current_user.id,
+    ).first()
+    if not portfolio:
+        raise HTTPException(status_code=404, detail="Portfolio not found")
+
+    if year is None:
+        year = datetime.now().year
+
+    calculator = PortfolioCalculator(db, portfolio_id, portfolio.currency)
+    return calculator.compute_monthly_dividends(year)

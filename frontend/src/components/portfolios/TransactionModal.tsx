@@ -59,6 +59,7 @@ interface TransactionModalProps {
 }
 
 const TRANSACTION_TYPES_WITH_ASSET: TransactionType[] = ['BUY', 'SELL', 'DIVIDEND']
+const TRANSACTION_TYPES_WITH_QTY_PRICE: TransactionType[] = ['BUY', 'SELL']
 
 interface PendingNewAsset {
   symbol: string
@@ -107,16 +108,18 @@ export function TransactionModal({ isOpen, onClose, portfolioId, currency, trans
   const quantity = watch('quantity')
   const price = watch('price')
   const requiresAsset = TRANSACTION_TYPES_WITH_ASSET.includes(transactionType)
+  const requiresQtyPrice = TRANSACTION_TYPES_WITH_QTY_PRICE.includes(transactionType)
 
+  // Auto-calculate amount only for BUY/SELL (not DIVIDEND)
   useEffect(() => {
-    if (quantity && price) {
+    if (requiresQtyPrice && quantity && price) {
       const q = parseFloat(quantity)
       const p = parseFloat(price)
       if (!isNaN(q) && !isNaN(p)) {
         setValue('amount', (q * p).toFixed(2))
       }
     }
-  }, [quantity, price, setValue])
+  }, [quantity, price, requiresQtyPrice, setValue])
 
   useEffect(() => {
     if (isOpen) {
@@ -184,13 +187,15 @@ export function TransactionModal({ isOpen, onClose, portfolioId, currency, trans
         assetId = newAsset.id
       }
 
+      const typeRequiresQtyPrice = TRANSACTION_TYPES_WITH_QTY_PRICE.includes(data.type as TransactionType)
+
       const payload = {
         ...data,
         portfolio_id: portfolioId,
         type: data.type as TransactionType,
         asset_id: typeRequiresAsset ? assetId : null,
-        quantity: typeRequiresAsset ? data.quantity : null,
-        price: typeRequiresAsset ? data.price : null,
+        quantity: typeRequiresQtyPrice ? data.quantity : null,
+        price: typeRequiresQtyPrice ? data.price : null,
       }
 
       if (isEditing) {
@@ -473,29 +478,31 @@ export function TransactionModal({ isOpen, onClose, portfolioId, currency, trans
                       </Popover>
                     </ComboBox>
 
-                    <div className="grid grid-cols-2 gap-4">
-                      <TextField className="space-y-1">
-                        <Label className="text-sm font-medium">Quantité</Label>
-                        <Input
-                          {...register('quantity')}
-                          type="number"
-                          step="any"
-                          placeholder="0"
-                          className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
-                        />
-                      </TextField>
+                    {requiresQtyPrice && (
+                      <div className="grid grid-cols-2 gap-4">
+                        <TextField className="space-y-1">
+                          <Label className="text-sm font-medium">Quantité</Label>
+                          <Input
+                            {...register('quantity')}
+                            type="number"
+                            step="any"
+                            placeholder="0"
+                            className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
+                          />
+                        </TextField>
 
-                      <TextField className="space-y-1">
-                        <Label className="text-sm font-medium">Prix unitaire</Label>
-                        <Input
-                          {...register('price')}
-                          type="number"
-                          step="any"
-                          placeholder="0.00"
-                          className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
-                        />
-                      </TextField>
-                    </div>
+                        <TextField className="space-y-1">
+                          <Label className="text-sm font-medium">Prix unitaire</Label>
+                          <Input
+                            {...register('price')}
+                            type="number"
+                            step="any"
+                            placeholder="0.00"
+                            className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
+                          />
+                        </TextField>
+                      </div>
+                    )}
 
                     {transactionType === 'DIVIDEND' && (
                       <Controller
@@ -554,14 +561,14 @@ export function TransactionModal({ isOpen, onClose, portfolioId, currency, trans
                     isInvalid={!!errors.amount}
                     className="space-y-1"
                   >
-                    <Label className="text-sm font-medium">Montant{requiresAsset && ' (calculé)'}</Label>
+                    <Label className="text-sm font-medium">Montant{requiresQtyPrice && ' (calculé)'}</Label>
                     <Input
                       {...register('amount')}
                       type="number"
                       step="any"
                       placeholder="0.00"
-                      readOnly={requiresAsset}
-                      className={`w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 ${requiresAsset ? 'bg-muted text-muted-foreground cursor-not-allowed' : 'bg-background'}`}
+                      readOnly={requiresQtyPrice}
+                      className={`w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 ${requiresQtyPrice ? 'bg-muted text-muted-foreground cursor-not-allowed' : 'bg-background'}`}
                     />
                     {errors.amount && (
                       <p className="text-sm text-destructive">{errors.amount.message}</p>

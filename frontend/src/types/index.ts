@@ -169,3 +169,47 @@ export interface AuthTokens {
   access_token: string
   token_type: string
 }
+
+// Portfolio Summary types
+export interface PositionSummary {
+  asset_id: number
+  symbol: string
+  name: string
+  asset_type: string
+  quantity: string
+  average_cost: string
+  total_cost_basis: string
+  total_dividends: string
+  realized_pnl: string
+  yield_on_cost: string
+}
+
+export interface PortfolioSummary {
+  portfolio_id: number
+  currency: string
+  total_cost_basis: string
+  cash_balance: string
+  total_value: string
+  total_dividends: string
+  total_realized_pnl: string
+  positions: PositionSummary[]
+}
+
+export interface AssetDividend {
+  asset_id: number
+  symbol: string
+  amount: string
+}
+
+export interface MonthlyDividend {
+  month: string
+  total: string
+  by_asset: AssetDividend[]
+}
+
+export interface DividendSummaryResponse {
+  portfolio_id: number
+  year: number
+  months: MonthlyDividend[]
+  total_year: string
+}

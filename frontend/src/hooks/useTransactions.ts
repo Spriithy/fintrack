@@ -46,8 +46,11 @@ export function useCreateTransaction() {
       const { data } = await api.post<Transaction>('/transactions', transaction)
       return data
     },
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      // Invalidate portfolio summary and dividends
+      queryClient.invalidateQueries({ queryKey: ['portfolios', variables.portfolio_id, 'summary'] })
+      queryClient.invalidateQueries({ queryKey: ['portfolios', variables.portfolio_id, 'dividends'] })
     },
   })
 }
@@ -60,8 +63,11 @@ export function useUpdateTransaction() {
       const { data } = await api.put<Transaction>(`/transactions/${id}`, transaction)
       return data
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      // Invalidate portfolio summary and dividends
+      queryClient.invalidateQueries({ queryKey: ['portfolios', data.portfolio_id, 'summary'] })
+      queryClient.invalidateQueries({ queryKey: ['portfolios', data.portfolio_id, 'dividends'] })
     },
   })
 }
@@ -70,11 +76,15 @@ export function useDeleteTransaction() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async ({ id, portfolioId }: { id: number; portfolioId: number }) => {
       await api.delete(`/transactions/${id}`)
+      return portfolioId
     },
-    onSuccess: () => {
+    onSuccess: (portfolioId) => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      // Invalidate portfolio summary and dividends
+      queryClient.invalidateQueries({ queryKey: ['portfolios', portfolioId, 'summary'] })
+      queryClient.invalidateQueries({ queryKey: ['portfolios', portfolioId, 'dividends'] })
     },
   })
 }
@@ -87,8 +97,14 @@ export function useBulkCreateTransactions() {
       const { data } = await api.post<Transaction[]>('/transactions/bulk', transactions)
       return data
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      // Invalidate portfolio summaries for all affected portfolios
+      const portfolioIds = [...new Set(data.map(t => t.portfolio_id))]
+      portfolioIds.forEach(portfolioId => {
+        queryClient.invalidateQueries({ queryKey: ['portfolios', portfolioId, 'summary'] })
+        queryClient.invalidateQueries({ queryKey: ['portfolios', portfolioId, 'dividends'] })
+      })
     },
   })
 }
