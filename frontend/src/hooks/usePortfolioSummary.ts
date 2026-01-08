@@ -1,6 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import api from '@/lib/api'
-import type { PortfolioSummary, DividendSummaryResponse } from '@/types'
+import type {
+  PortfolioSummary,
+  DividendSummaryResponse,
+  CostsSummaryResponse,
+  DividendPeriod,
+  DividendSmoothing,
+  CostsPeriod,
+} from '@/types'
 
 export function usePortfolioSummary(portfolioId: number) {
   return useQuery({
@@ -15,16 +22,41 @@ export function usePortfolioSummary(portfolioId: number) {
   })
 }
 
-export function useMonthlyDividends(portfolioId: number, year?: number) {
+export interface DividendOptions {
+  period: DividendPeriod
+  smoothing: DividendSmoothing
+}
+
+export function useMonthlyDividends(portfolioId: number, options: DividendOptions) {
+  const { period, smoothing } = options
   return useQuery({
-    queryKey: ['portfolios', portfolioId, 'dividends', year],
+    queryKey: ['portfolios', portfolioId, 'dividends', period, smoothing],
     queryFn: async () => {
-      const params = year ? `?year=${year}` : ''
+      const params = new URLSearchParams({
+        period,
+        smoothing,
+      })
       const { data } = await api.get<DividendSummaryResponse>(
-        `/portfolios/${portfolioId}/dividends/monthly${params}`
+        `/portfolios/${portfolioId}/dividends/monthly?${params}`
       )
       return data
     },
     enabled: !!portfolioId,
+    placeholderData: (previousData) => previousData,
+  })
+}
+
+export function usePortfolioCosts(portfolioId: number, period: CostsPeriod) {
+  return useQuery({
+    queryKey: ['portfolios', portfolioId, 'costs', period],
+    queryFn: async () => {
+      const params = new URLSearchParams({ period })
+      const { data } = await api.get<CostsSummaryResponse>(
+        `/portfolios/${portfolioId}/costs?${params}`
+      )
+      return data
+    },
+    enabled: !!portfolioId,
+    placeholderData: (previousData) => previousData,
   })
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   BarChart,
   Bar,
@@ -10,79 +11,139 @@ import {
 } from 'recharts'
 import { Coins } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
-import type { DividendSummaryResponse } from '@/types'
+import type { DividendSummaryResponse, DividendPeriod, DividendSmoothing } from '@/types'
+import type { DividendOptions } from '@/hooks/usePortfolioSummary'
 
 // Color palette that matches the design system
 const ASSET_COLORS = [
-  '#D4AF37', // Primary gold
-  '#3B82F6', // Accent blue
-  '#22C55E', // Positive green
-  '#F59E0B', // Amber
+  '#3B82F6', // Blue
+  '#22C55E', // Green
   '#8B5CF6', // Purple
+  '#F59E0B', // Amber
   '#EC4899', // Pink
   '#14B8A6', // Teal
   '#F97316', // Orange
   '#6366F1', // Indigo
   '#EF4444', // Red
+  '#D4AF37', // Gold
+]
+
+const PERIOD_OPTIONS: { value: DividendPeriod; label: string }[] = [
+  { value: 'all_time', label: 'Historique' },
+  { value: 'last_12_months', label: '12 mois' },
+]
+
+const SMOOTHING_OPTIONS: { value: DividendSmoothing; label: string }[] = [
+  { value: 'none', label: 'Mensuel' },
+  { value: 'ttm', label: 'TTM' },
 ]
 
 interface DividendChartProps {
   data: DividendSummaryResponse
   currency: string
+  options: DividendOptions
+  onOptionsChange: (options: DividendOptions) => void
 }
 
-export function DividendChart({ data, currency }: DividendChartProps) {
-  // Transform data for Recharts stacked bar chart
-  const assets = new Set<string>()
+export function DividendChart({ data, currency, options, onOptionsChange }: DividendChartProps) {
+  const [hiddenSeries, setHiddenSeries] = useState<Set<string>>(new Set())
 
-  // Collect all unique asset symbols
+  const toggleSeries = (dataKey: string) => {
+    setHiddenSeries((prev) => {
+      const next = new Set(prev)
+      if (next.has(dataKey)) {
+        next.delete(dataKey)
+      } else {
+        next.add(dataKey)
+      }
+      return next
+    })
+  }
+
+  // Transform data for Recharts stacked bar chart
+  const groups = new Set<string>()
+
+  // Collect all unique group keys
   data.months.forEach((month) => {
-    month.by_asset.forEach((asset) => assets.add(asset.symbol))
+    month.by_group.forEach((group) => groups.add(group.key))
   })
 
-  const uniqueAssets = Array.from(assets)
+  const uniqueGroups = Array.from(groups)
+
+  // Determine if we need to show year in labels (for multi-year periods)
+  const years = new Set(data.months.map((m) => m.month.split('-')[0]))
+  const showYear = years.size > 1
 
   // Format month labels and create data points
   const chartData = data.months.map((month) => {
     const [year, monthNum] = month.month.split('-')
-    const monthLabel = new Date(Number(year), Number(monthNum) - 1).toLocaleDateString(
-      'fr-FR',
-      { month: 'short' }
-    )
+    const monthDate = new Date(Number(year), Number(monthNum) - 1)
+    const monthLabel = showYear
+      ? monthDate.toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' })
+      : monthDate.toLocaleDateString('fr-FR', { month: 'short' })
 
     const point: Record<string, string | number> = {
       month: monthLabel,
       total: Number(month.total),
     }
 
-    // Add each asset's amount
-    month.by_asset.forEach((asset) => {
-      point[asset.symbol] = Number(asset.amount)
+    // Add each group's amount
+    month.by_group.forEach((group) => {
+      point[group.key] = Number(group.amount)
     })
 
-    // Fill in zeros for assets not present in this month
-    uniqueAssets.forEach((symbol) => {
-      if (!(symbol in point)) {
-        point[symbol] = 0
+    // Fill in zeros for groups not present in this month
+    uniqueGroups.forEach((key) => {
+      if (!(key in point)) {
+        point[key] = 0
       }
     })
 
     return point
   })
 
-  const totalYear = Number(data.total_year)
+  const totalPeriod = Number(data.total_period)
+
+  const renderToggle = <T extends string>(
+    toggleOptions: { value: T; label: string }[],
+    value: T,
+    onChange: (value: T) => void
+  ) => (
+    <div className="flex items-center gap-0.5 p-0.5 bg-muted rounded-md">
+      {toggleOptions.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          onClick={() => onChange(option.value)}
+          className={`px-2 py-1 text-xs font-medium rounded transition-colors ${
+            value === option.value
+              ? 'bg-surface text-foreground shadow-sm'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  )
+
+  const controls = (
+    <div className="flex items-center gap-2">
+      {renderToggle(PERIOD_OPTIONS, options.period, (v) => onOptionsChange({ ...options, period: v }))}
+      {renderToggle(SMOOTHING_OPTIONS, options.smoothing, (v) => onOptionsChange({ ...options, smoothing: v }))}
+    </div>
+  )
 
   // Empty state
-  if (totalYear === 0) {
+  if (totalPeriod === 0) {
     return (
-      <div className="bg-surface border border-border rounded-xl p-6">
-        <div className="flex items-center justify-between mb-6">
-          <h3 className="font-display text-xl text-foreground">Dividendes mensuels</h3>
-          <span className="text-sm text-muted-foreground">{data.year}</span>
+      <div className="bg-surface border border-border rounded-xl p-6 h-full">
+        <div className="flex items-center justify-end mb-6">
+          {controls}
         </div>
         <div className="text-center py-12 border border-dashed border-border rounded-lg">
           <Coins className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
-          <p className="text-muted-foreground font-medium">Aucun dividende reçu cette année</p>
+          <p className="text-muted-foreground font-medium">Aucun dividende sur cette période</p>
           <p className="text-sm text-muted-foreground/70 mt-1">
             Les dividendes apparaîtront ici une fois enregistrés
           </p>
@@ -91,14 +152,16 @@ export function DividendChart({ data, currency }: DividendChartProps) {
     )
   }
 
+  const totalLabel = options.smoothing === 'ttm' ? 'TTM' : 'Total'
+
   return (
-    <div className="bg-surface border border-border rounded-xl p-6">
+    <div className="bg-surface border border-border rounded-xl p-6 h-full">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="font-display text-xl text-foreground">Dividendes mensuels</h3>
-        <div className="text-right">
-          <span className="text-sm text-muted-foreground">Total {data.year}</span>
+        {controls}
+        <div className="text-right pl-4 border-l border-border">
+          <span className="text-sm text-muted-foreground">{totalLabel}</span>
           <p className="text-lg font-semibold text-positive tabular-nums">
-            {formatCurrency(totalYear, currency)}
+            {formatCurrency(totalPeriod, currency)}
           </p>
         </div>
       </div>
@@ -124,32 +187,51 @@ export function DividendChart({ data, currency }: DividendChartProps) {
             width={60}
           />
           <Tooltip
+            cursor={{ fill: 'var(--color-border)', opacity: 0.3 }}
+            wrapperStyle={{ zIndex: 10 }}
             contentStyle={{
               backgroundColor: 'var(--color-surface-elevated)',
               border: '1px solid var(--color-border)',
               borderRadius: '8px',
               boxShadow: 'var(--shadow-md)',
             }}
-            formatter={(value) => [formatCurrency(Number(value) || 0, currency), '']}
+            formatter={(value, name) => [formatCurrency(Number(value) || 0, currency), name]}
             labelStyle={{ color: 'var(--color-foreground)', fontWeight: 600, marginBottom: 4 }}
             itemStyle={{ color: 'var(--color-foreground)', padding: '2px 0' }}
           />
           <Legend
             wrapperStyle={{ paddingTop: '16px' }}
-            iconType="rect"
-            formatter={(value) => (
-              <span style={{ color: 'var(--color-muted-foreground)', fontSize: 12 }}>
-                {value}
-              </span>
+            content={({ payload }) => (
+              <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 pt-4">
+                {payload?.map((entry, index) => (
+                  <button
+                    key={entry.value}
+                    type="button"
+                    onClick={() => toggleSeries(entry.value as string)}
+                    className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    style={{
+                      opacity: hiddenSeries.has(entry.value as string) ? 0.4 : 1,
+                      textDecoration: hiddenSeries.has(entry.value as string) ? 'line-through' : 'none',
+                    }}
+                  >
+                    <span
+                      className="w-3 h-3 rounded-sm"
+                      style={{ backgroundColor: ASSET_COLORS[index % ASSET_COLORS.length] }}
+                    />
+                    {entry.value}
+                  </button>
+                ))}
+              </div>
             )}
           />
-          {uniqueAssets.map((symbol, index) => (
+          {uniqueGroups.map((key, index) => (
             <Bar
-              key={symbol}
-              dataKey={symbol}
+              key={key}
+              dataKey={key}
               stackId="dividends"
               fill={ASSET_COLORS[index % ASSET_COLORS.length]}
-              radius={index === uniqueAssets.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
+              radius={index === uniqueGroups.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
+              hide={hiddenSeries.has(key)}
             />
           ))}
         </BarChart>

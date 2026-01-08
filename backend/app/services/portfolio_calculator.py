@@ -11,9 +11,10 @@ from app.schemas.portfolio_summary import (
     PositionSummary,
     PortfolioSummary,
     CashBalance,
-    AssetDividend,
+    DividendByGroup,
     MonthlyDividend,
     DividendSummaryResponse,
+    CostsSummaryResponse,
 )
 from app.utils.ecb_rates import get_ecb_rate
 
@@ -269,6 +270,24 @@ class PortfolioCalculator:
             yield_on_cost=round(yield_on_cost, 2),
         )
 
+    def compute_total_costs(self) -> tuple[Decimal, Decimal]:
+        """
+        Compute total fees and taxes across all transactions.
+
+        Returns (total_fees, total_taxes) in base currency.
+        """
+        transactions = self._get_transactions()
+        total_fees = Decimal("0")
+        total_taxes = Decimal("0")
+
+        for tx in transactions:
+            fees_base = self._to_base_currency(tx.fees, tx)
+            taxes_base = self._to_base_currency(tx.taxes, tx)
+            total_fees += fees_base
+            total_taxes += taxes_base
+
+        return total_fees, total_taxes
+
     def compute_summary(self) -> PortfolioSummary:
         """Compute complete portfolio summary."""
         positions = self.compute_positions()
@@ -310,6 +329,7 @@ class PortfolioCalculator:
         total_cost_basis = sum(p.total_cost_basis for p in positions)
         total_dividends = sum(p.total_dividends for p in positions)
         total_realized_pnl = sum(p.realized_pnl for p in positions)
+        total_fees, total_taxes = self.compute_total_costs()
 
         # Total value = cash + invested amount (cost basis)
         total_value = total_cash_in_base + total_cost_basis
@@ -323,73 +343,220 @@ class PortfolioCalculator:
             total_value=round(total_value, 2),
             total_dividends=round(total_dividends, 2),
             total_realized_pnl=round(total_realized_pnl, 2),
+            total_fees=round(total_fees, 2),
+            total_taxes=round(total_taxes, 2),
             positions=positions,
         )
 
-    def compute_monthly_dividends(self, year: int | None = None) -> DividendSummaryResponse:
+    def _subtract_months(self, d: date, months: int) -> date:
+        """Subtract months from a date, handling year boundaries."""
+        year = d.year
+        month = d.month - months
+        while month < 1:
+            month += 12
+            year -= 1
+        # Clamp day to valid range for target month
+        import calendar
+        max_day = calendar.monthrange(year, month)[1]
+        day = min(d.day, max_day)
+        return date(year, month, day)
+
+    def compute_monthly_dividends(
+        self,
+        year: int | None = None,
+        period: str = "year",
+        smoothing: str = "none",
+    ) -> DividendSummaryResponse:
         """
         Compute monthly dividend breakdown by asset.
 
         Args:
-            year: Year to filter by. Defaults to current year.
+            year: Year to filter by (only used when period="year"). Defaults to current year.
+            period: One of "year", "last_12_months", or "all_time".
+            smoothing: "none" for raw values, "ttm" for trailing twelve months sum.
         """
-        if year is None:
-            year = datetime.now().year
-
         transactions = self._get_transactions()
+        today = date.today()
 
-        # Filter dividend transactions for the specified year
+        # For TTM smoothing, we need extra historical data
+        lookback_months = 11 if smoothing == "ttm" else 0
+
+        # Determine the time range based on period
+        if period == "last_12_months":
+            # Rolling 12 months ending with current month
+            data_start = self._subtract_months(today, 11 + lookback_months).replace(day=1)
+            end_date = today
+            period_label = "12 derniers mois"
+            response_year = None
+        elif period == "all_time":
+            # All dividends ever
+            data_start = None
+            end_date = None
+            period_label = "Tout l'historique"
+            response_year = None
+        else:
+            # Default: specific year
+            if year is None:
+                year = today.year
+            display_start = date(year, 1, 1)
+            data_start = self._subtract_months(display_start, lookback_months)
+            end_date = date(year, 12, 31)
+            period_label = str(year)
+            response_year = year
+
+        # Filter dividend transactions - fetch extra data for TTM if needed
         dividend_txs = [
             tx for tx in transactions
-            if tx.type == "DIVIDEND" and tx.execution_date.year == year
+            if tx.type == "DIVIDEND"
+            and (data_start is None or tx.execution_date >= data_start)
+            and (end_date is None or tx.execution_date <= end_date)
         ]
 
-        # Group by month and asset
-        monthly_data: dict[str, dict[int, Decimal]] = defaultdict(lambda: defaultdict(Decimal))
-        asset_info: dict[int, str] = {}  # asset_id -> symbol
+        # Build asset info lookup
+        asset_symbols: dict[int, str] = {}
+        for tx in dividend_txs:
+            if tx.asset_id and tx.asset_id not in asset_symbols and tx.asset:
+                asset_symbols[tx.asset_id] = tx.asset.symbol
+
+        # Group by month and asset symbol
+        monthly_data: dict[str, dict[str, Decimal]] = defaultdict(lambda: defaultdict(Decimal))
 
         for tx in dividend_txs:
             month_key = tx.execution_date.strftime("%Y-%m")
-            # Convert to base currency
             amount = self._to_base_currency(tx.amount, tx)
             taxes = self._to_base_currency(tx.taxes, tx)
             net_amount = amount - taxes
 
-            if tx.asset_id:
-                monthly_data[month_key][tx.asset_id] += net_amount
-                if tx.asset_id not in asset_info and tx.asset:
-                    asset_info[tx.asset_id] = tx.asset.symbol
+            if tx.asset_id and tx.asset_id in asset_symbols:
+                symbol = asset_symbols[tx.asset_id]
+                monthly_data[month_key][symbol] += net_amount
+
+        # Generate the appropriate month list based on period
+        if period == "last_12_months":
+            month_keys = []
+            for i in range(11, -1, -1):
+                month_date = self._subtract_months(today, i)
+                month_keys.append(month_date.strftime("%Y-%m"))
+        elif period == "all_time":
+            # Get all unique months, sorted
+            all_months = set(monthly_data.keys())
+            month_keys = sorted(all_months)
+        else:
+            month_keys = [f"{year}-{m:02d}" for m in range(1, 13)]
+
+        # Apply TTM smoothing if requested
+        if smoothing == "ttm" and month_keys:
+            # Get all months we have data for (including lookback)
+            all_data_months = sorted(monthly_data.keys())
+
+            # For each display month, sum the trailing 12 months
+            smoothed_data: dict[str, dict[str, Decimal]] = defaultdict(lambda: defaultdict(Decimal))
+
+            for month_key in month_keys:
+                # Find the 12 months ending with this month
+                month_idx = None
+                for idx, m in enumerate(all_data_months):
+                    if m == month_key:
+                        month_idx = idx
+                        break
+
+                if month_idx is not None:
+                    # Sum trailing 12 months (or fewer if not enough history)
+                    start_idx = max(0, month_idx - 11)
+                    for i in range(start_idx, month_idx + 1):
+                        trailing_month = all_data_months[i]
+                        for symbol, amount in monthly_data[trailing_month].items():
+                            smoothed_data[month_key][symbol] += amount
+                else:
+                    # Month not in data, calculate from available trailing months
+                    for trailing_month in all_data_months:
+                        if trailing_month <= month_key:
+                            # Check if within 12 month window
+                            t_year, t_month = map(int, trailing_month.split('-'))
+                            m_year, m_month = map(int, month_key.split('-'))
+                            months_diff = (m_year - t_year) * 12 + (m_month - t_month)
+                            if 0 <= months_diff < 12:
+                                for symbol, amount in monthly_data[trailing_month].items():
+                                    smoothed_data[month_key][symbol] += amount
+
+            monthly_data = smoothed_data
 
         # Build response structure
         months = []
-        total_year = Decimal("0")
 
-        # Generate all 12 months for the year
-        for month_num in range(1, 13):
-            month_key = f"{year}-{month_num:02d}"
-            by_asset = []
+        for month_key in month_keys:
+            by_group = []
             month_total = Decimal("0")
 
             if month_key in monthly_data:
-                for asset_id, amount in monthly_data[month_key].items():
-                    symbol = asset_info.get(asset_id, "Unknown")
-                    by_asset.append(AssetDividend(
-                        asset_id=asset_id,
-                        symbol=symbol,
+                for symbol, amount in monthly_data[month_key].items():
+                    by_group.append(DividendByGroup(
+                        key=symbol,
                         amount=round(amount, 2),
                     ))
                     month_total += amount
 
-            total_year += month_total
             months.append(MonthlyDividend(
                 month=month_key,
                 total=round(month_total, 2),
-                by_asset=by_asset,
+                by_group=by_group,
             ))
+
+        # For total, use the last month's TTM value if smoothing, otherwise sum all
+        if smoothing == "ttm" and months:
+            total_period = Decimal(str(months[-1].total))
+        else:
+            total_period = sum(Decimal(str(m.total)) for m in months)
 
         return DividendSummaryResponse(
             portfolio_id=self.portfolio_id,
-            year=year,
+            period=period,
+            period_label=period_label,
+            smoothing=smoothing,
+            year=response_year,
             months=months,
-            total_year=round(total_year, 2),
+            total_period=round(total_period, 2),
+        )
+
+    def compute_costs(self, period: str = "all_time") -> CostsSummaryResponse:
+        """
+        Compute costs (fees and taxes) for a portfolio.
+
+        Args:
+            period: "all_time" for all costs, "ttm" for trailing twelve months.
+        """
+        transactions = self._get_transactions()
+        today = date.today()
+
+        # Filter by period
+        if period == "ttm":
+            start_date = self._subtract_months(today, 11).replace(day=1)
+            filtered_txs = [
+                tx for tx in transactions
+                if tx.execution_date >= start_date
+            ]
+            period_label = "12 derniers mois"
+        else:
+            filtered_txs = transactions
+            period_label = "Tout l'historique"
+
+        # Sum fees and taxes
+        total_fees = Decimal("0")
+        total_taxes = Decimal("0")
+
+        for tx in filtered_txs:
+            fees_base = self._to_base_currency(tx.fees, tx)
+            taxes_base = self._to_base_currency(tx.taxes, tx)
+            total_fees += fees_base
+            total_taxes += taxes_base
+
+        total_costs = total_fees + total_taxes
+
+        return CostsSummaryResponse(
+            portfolio_id=self.portfolio_id,
+            period=period,
+            period_label=period_label,
+            total_fees=round(total_fees, 2),
+            total_taxes=round(total_taxes, 2),
+            total_costs=round(total_costs, 2),
         )

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Tabs, TabList, Tab, TabPanel } from 'react-aria-components'
 import { BarChart3, Receipt, Briefcase } from 'lucide-react'
 import { usePortfolio, useDeletePortfolio } from '@/hooks/usePortfolios'
-import { PortfolioHeroHeader } from './PortfolioHeroHeader'
+import { usePortfolioSummary } from '@/hooks/usePortfolioSummary'
+import { HeaderVariantA } from './headers'
 import { PortfolioOverview } from './PortfolioOverview'
 import { TransactionsTable } from './TransactionsTable'
 import { PortfolioModal } from './PortfolioModal'
@@ -16,6 +17,7 @@ interface PortfolioDetailProps {
 
 export function PortfolioDetail({ portfolioId, onBack }: PortfolioDetailProps) {
   const { data: portfolio, isLoading, error } = usePortfolio(portfolioId)
+  const { data: summary } = usePortfolioSummary(portfolioId)
   const deletePortfolio = useDeletePortfolio()
 
   const [showBulkEntry, setShowBulkEntry] = useState(false)
@@ -71,10 +73,10 @@ export function PortfolioDetail({ portfolioId, onBack }: PortfolioDetailProps) {
   return (
     <>
       <div className="space-y-6 animate-fade-in">
-        {/* Hero Header */}
-        <PortfolioHeroHeader
+        {/* Portfolio Header */}
+        <HeaderVariantA
           portfolio={portfolio}
-          onBack={onBack}
+          summary={summary}
           onEdit={handleEdit}
           onDelete={handleDelete}
           onBulkEntry={() => setShowBulkEntry(true)}
@@ -112,7 +114,11 @@ export function PortfolioDetail({ portfolioId, onBack }: PortfolioDetailProps) {
           </TabList>
 
           <TabPanel id="overview" className="pt-6 outline-none">
-            <PortfolioOverview portfolioId={portfolio.id} currency={portfolio.currency} />
+            <PortfolioOverview
+              portfolioId={portfolio.id}
+              currency={portfolio.currency}
+              hideSummaryCards
+            />
           </TabPanel>
 
           <TabPanel id="operations" className="pt-6 outline-none">

@@ -1,17 +1,27 @@
+import { useState } from 'react'
 import { Briefcase } from 'lucide-react'
-import { usePortfolioSummary, useMonthlyDividends } from '@/hooks/usePortfolioSummary'
+import { usePortfolioSummary, useMonthlyDividends, usePortfolioCosts, type DividendOptions } from '@/hooks/usePortfolioSummary'
 import { SummaryCards } from './SummaryCards'
 import { PositionsTable } from './PositionsTable'
 import { DividendChart } from './DividendChart'
+import { CostsChart } from './CostsChart'
+import type { CostsPeriod } from '@/types'
 
 interface PortfolioOverviewProps {
   portfolioId: number
   currency: string
+  hideSummaryCards?: boolean
 }
 
-export function PortfolioOverview({ portfolioId, currency }: PortfolioOverviewProps) {
+export function PortfolioOverview({ portfolioId, currency, hideSummaryCards = false }: PortfolioOverviewProps) {
+  const [dividendOptions, setDividendOptions] = useState<DividendOptions>({
+    period: 'last_12_months',
+    smoothing: 'none',
+  })
+  const [costsPeriod, setCostsPeriod] = useState<CostsPeriod>('all_time')
   const { data: summary, isLoading: summaryLoading, error: summaryError } = usePortfolioSummary(portfolioId)
-  const { data: dividends, isLoading: dividendsLoading } = useMonthlyDividends(portfolioId)
+  const { data: dividends, isLoading: dividendsLoading } = useMonthlyDividends(portfolioId, dividendOptions)
+  const { data: costs, isLoading: costsLoading } = usePortfolioCosts(portfolioId, costsPeriod)
 
   if (summaryLoading) {
     return (
@@ -56,7 +66,7 @@ export function PortfolioOverview({ portfolioId, currency }: PortfolioOverviewPr
   return (
     <div className="space-y-8">
       {/* Summary Cards */}
-      <SummaryCards summary={summary} />
+      {!hideSummaryCards && <SummaryCards summary={summary} />}
 
       {/* Positions Table */}
       <div className="space-y-4">
@@ -69,10 +79,29 @@ export function PortfolioOverview({ portfolioId, currency }: PortfolioOverviewPr
         <PositionsTable positions={summary.positions} currency={currency} />
       </div>
 
-      {/* Dividend Chart */}
-      {dividends && !dividendsLoading && (
-        <DividendChart data={dividends} currency={currency} />
-      )}
+      {/* Dividend Chart & Costs Chart */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-4">
+          <h3 className="font-display text-xl text-foreground">Dividendes</h3>
+          {dividends && (
+            <DividendChart
+              data={dividends}
+              currency={currency}
+              options={dividendOptions}
+              onOptionsChange={setDividendOptions}
+            />
+          )}
+        </div>
+        <div className="lg:col-span-1 space-y-4">
+          <h3 className="font-display text-xl text-foreground">Coûts</h3>
+          <CostsChart
+            data={costs}
+            isLoading={costsLoading}
+            period={costsPeriod}
+            onPeriodChange={setCostsPeriod}
+          />
+        </div>
+      </div>
     </div>
   )
 }

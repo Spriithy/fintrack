@@ -204,26 +204,43 @@ export interface PortfolioSummary {
   total_value: string
   total_dividends: string
   total_realized_pnl: string
+  total_fees: string         // All-time fees in base currency
+  total_taxes: string        // All-time taxes in base currency
   positions: PositionSummary[]
 }
 
-export interface AssetDividend {
-  asset_id: number
-  symbol: string
+export interface DividendByGroup {
+  key: string
   amount: string
 }
 
 export interface MonthlyDividend {
   month: string
   total: string
-  by_asset: AssetDividend[]
+  by_group: DividendByGroup[]
 }
+
+export type DividendPeriod = 'last_12_months' | 'all_time'
+export type DividendSmoothing = 'none' | 'ttm'
+export type CostsPeriod = 'all_time' | 'ttm'
 
 export interface DividendSummaryResponse {
   portfolio_id: number
-  year: number
+  period: string
+  period_label: string
+  smoothing: string
+  year: number | null
   months: MonthlyDividend[]
-  total_year: string
+  total_period: string
+}
+
+export interface CostsSummaryResponse {
+  portfolio_id: number
+  period: string
+  period_label: string
+  total_fees: string
+  total_taxes: string
+  total_costs: string
 }
 
 // Import preview types

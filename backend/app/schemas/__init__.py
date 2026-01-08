@@ -7,7 +7,7 @@ from app.schemas.portfolio_summary import (
     PositionSummary,
     PortfolioSummary,
     CashBalance,
-    AssetDividend,
+    DividendByGroup,
     MonthlyDividend,
     DividendSummaryResponse,
 )
@@ -40,7 +40,7 @@ __all__ = [
     "PositionSummary",
     "PortfolioSummary",
     "CashBalance",
-    "AssetDividend",
+    "DividendByGroup",
     "MonthlyDividend",
     "DividendSummaryResponse",
     "ImportResultResponse",

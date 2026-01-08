@@ -3,7 +3,7 @@ from fastapi import APIRouter, HTTPException, Query, UploadFile, File, status
 
 from app.models import Portfolio
 from app.schemas import PortfolioCreate, PortfolioUpdate, PortfolioResponse, ImportResultResponse, PreviewResultResponse
-from app.schemas.portfolio_summary import PortfolioSummary, DividendSummaryResponse
+from app.schemas.portfolio_summary import PortfolioSummary, DividendSummaryResponse, CostsSummaryResponse
 from app.services import PortfolioCalculator
 from app.services.import_service import IBKRImportService
 from app.dependencies import CurrentUser, DbSession
@@ -99,9 +99,11 @@ async def get_monthly_dividends(
     portfolio_id: int,
     current_user: CurrentUser,
     db: DbSession,
-    year: int | None = Query(None, description="Year to filter by. Defaults to current year."),
+    year: int | None = Query(None, description="Year to filter by. Only used when period='year'."),
+    period: str = Query("year", description="Period type: 'year', 'last_12_months', or 'all_time'."),
+    smoothing: str = Query("none", description="Smoothing: 'none' or 'ttm' (trailing twelve months)."),
 ):
-    """Get monthly dividend breakdown by asset for a portfolio."""
+    """Get monthly dividend breakdown for a portfolio."""
     portfolio = db.query(Portfolio).filter(
         Portfolio.id == portfolio_id,
         Portfolio.user_id == current_user.id,
@@ -109,11 +111,35 @@ async def get_monthly_dividends(
     if not portfolio:
         raise HTTPException(status_code=404, detail="Portfolio not found")
 
-    if year is None:
-        year = datetime.now().year
+    if period not in ("year", "last_12_months", "all_time"):
+        raise HTTPException(status_code=400, detail="Invalid period. Must be 'year', 'last_12_months', or 'all_time'.")
+    if smoothing not in ("none", "ttm"):
+        raise HTTPException(status_code=400, detail="Invalid smoothing. Must be 'none' or 'ttm'.")
 
     calculator = PortfolioCalculator(db, portfolio_id, portfolio.currency)
-    return calculator.compute_monthly_dividends(year)
+    return calculator.compute_monthly_dividends(year=year, period=period, smoothing=smoothing)
+
+
+@router.get("/{portfolio_id}/costs", response_model=CostsSummaryResponse)
+async def get_portfolio_costs(
+    portfolio_id: int,
+    current_user: CurrentUser,
+    db: DbSession,
+    period: str = Query("all_time", description="Period: 'all_time' or 'ttm' (trailing twelve months)."),
+):
+    """Get costs breakdown (fees and taxes) for a portfolio."""
+    portfolio = db.query(Portfolio).filter(
+        Portfolio.id == portfolio_id,
+        Portfolio.user_id == current_user.id,
+    ).first()
+    if not portfolio:
+        raise HTTPException(status_code=404, detail="Portfolio not found")
+
+    if period not in ("all_time", "ttm"):
+        raise HTTPException(status_code=400, detail="Invalid period. Must be 'all_time' or 'ttm'.")
+
+    calculator = PortfolioCalculator(db, portfolio_id, portfolio.currency)
+    return calculator.compute_costs(period=period)
 
 
 @router.post("/{portfolio_id}/import/ibkr", response_model=ImportResultResponse)
