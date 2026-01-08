@@ -4,7 +4,7 @@ import { Pencil, Trash2, FileSpreadsheet, Upload, TrendingUp, TrendingDown, Minu
 import { PORTFOLIO_TYPES, type Portfolio, type PortfolioSummary } from '@/types'
 import { formatCurrency } from '@/lib/utils'
 
-interface HeaderVariantAProps {
+interface PortfolioHeaderProps {
   portfolio: Portfolio
   summary: PortfolioSummary | undefined
   onEdit: () => void
@@ -12,12 +12,7 @@ interface HeaderVariantAProps {
   onBulkEntry: () => void
 }
 
-/**
- * Variant A: Financial Terminal Style
- * Dense horizontal layout with key metrics as the hero.
- * Inspired by Bloomberg/trading terminals.
- */
-export function HeaderVariantA({ portfolio, summary, onEdit, onDelete, onBulkEntry }: HeaderVariantAProps) {
+export function PortfolioHeader({ portfolio, summary, onEdit, onDelete, onBulkEntry }: PortfolioHeaderProps) {
   const accountTypeLabel = PORTFOLIO_TYPES.find(t => t.value === portfolio.account_type)?.label ?? portfolio.account_type
 
   const totalValue = summary ? Number(summary.total_value) : 0

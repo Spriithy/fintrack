@@ -1,1 +1,0 @@
-export { HeaderVariantA } from './HeaderVariantA'

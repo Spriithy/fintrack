@@ -3,7 +3,7 @@ import { Tabs, TabList, Tab, TabPanel } from 'react-aria-components'
 import { BarChart3, Receipt, Briefcase } from 'lucide-react'
 import { usePortfolio, useDeletePortfolio } from '@/hooks/usePortfolios'
 import { usePortfolioSummary } from '@/hooks/usePortfolioSummary'
-import { HeaderVariantA } from './headers'
+import { PortfolioHeader } from './PortfolioHeader'
 import { PortfolioOverview } from './PortfolioOverview'
 import { TransactionsTable } from './TransactionsTable'
 import { PortfolioModal } from './PortfolioModal'
@@ -74,7 +74,7 @@ export function PortfolioDetail({ portfolioId, onBack }: PortfolioDetailProps) {
     <>
       <div className="space-y-6 animate-fade-in">
         {/* Portfolio Header */}
-        <HeaderVariantA
+        <PortfolioHeader
           portfolio={portfolio}
           summary={summary}
           onEdit={handleEdit}

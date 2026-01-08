@@ -1,6 +1,6 @@
 import { createColumnHelper } from '@tanstack/react-table'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
-import { DataTable } from '@/components/tables'
+import { DataTable } from '@/components/ui/DataTable'
 import { formatCurrencyCode } from '@/lib/utils'
 import type { PositionSummary } from '@/types'
 

@@ -3,8 +3,8 @@ import { Briefcase } from 'lucide-react'
 import { usePortfolioSummary, useMonthlyDividends, usePortfolioCosts, type DividendOptions } from '@/hooks/usePortfolioSummary'
 import { SummaryCards } from './SummaryCards'
 import { PositionsTable } from './PositionsTable'
-import { DividendChart } from './DividendChart'
-import { CostsChart } from './CostsChart'
+import { DividendChart } from '@/components/charts/DividendChart'
+import { CostsChart } from '@/components/charts/CostsChart'
 import type { CostsPeriod } from '@/types'
 
 interface PortfolioOverviewProps {

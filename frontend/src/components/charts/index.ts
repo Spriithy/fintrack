@@ -1,3 +1,8 @@
 export { ChartCard } from './ChartCard'
 export { AllocationChart } from './AllocationChart'
 export { GainsTreemap } from './GainsTreemap'
+export { AssetTypeChart } from './AssetTypeChart'
+export { DividendOverviewChart } from './DividendOverviewChart'
+export { PortfolioWeightsChart } from './PortfolioWeightsChart'
+export { DividendChart } from './DividendChart'
+export { CostsChart } from './CostsChart'
