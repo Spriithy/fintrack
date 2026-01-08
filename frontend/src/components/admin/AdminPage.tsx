@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Database, Trash2, AlertTriangle, RefreshCw } from 'lucide-react'
+import { Database, Trash2, AlertTriangle, RefreshCw, Palette, Check } from 'lucide-react'
 import { PageHeader } from '@/components/layout'
+import { useAccentColor, ACCENT_COLORS } from '@/hooks/useAccentColor'
 import api from '@/lib/api'
 
 interface DatabaseStats {
@@ -23,6 +24,7 @@ export function AdminPage() {
   const [showConfirm, setShowConfirm] = useState(false)
   const [confirmText, setConfirmText] = useState('')
   const queryClient = useQueryClient()
+  const { selectedColor, setSelectedColor } = useAccentColor()
 
   const { data: stats, isLoading, refetch } = useQuery<DatabaseStats>({
     queryKey: ['admin', 'stats'],
@@ -126,6 +128,49 @@ export function AdminPage() {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Appearance Settings */}
+      <div className="bg-surface border border-border rounded-xl p-6">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 rounded-lg bg-primary-muted flex items-center justify-center">
+            <Palette className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <h2 className="font-semibold text-foreground">Apparence</h2>
+            <p className="text-sm text-muted-foreground">Personnalisation de l'interface</p>
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-foreground mb-3">
+            Couleur d'accent
+          </label>
+          <div className="flex flex-wrap gap-3">
+            {ACCENT_COLORS.map((color) => (
+              <button
+                key={color.value}
+                onClick={() => setSelectedColor(color.value)}
+                className={`
+                  relative w-12 h-12 rounded-xl transition-all duration-200
+                  ${selectedColor === color.value
+                    ? 'ring-2 ring-offset-2 ring-offset-surface ring-foreground/30 scale-105'
+                    : 'hover:scale-105'
+                  }
+                `}
+                style={{ backgroundColor: color.value }}
+                title={color.name}
+              >
+                {selectedColor === color.value && (
+                  <Check className="w-5 h-5 text-white absolute inset-0 m-auto drop-shadow-md" />
+                )}
+              </button>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            La couleur sélectionnée est appliquée à l'ensemble de l'interface.
+          </p>
         </div>
       </div>
 

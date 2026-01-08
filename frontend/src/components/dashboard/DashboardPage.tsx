@@ -2,8 +2,9 @@ import { PageHeader } from '@/components/layout'
 import { useDashboard } from '@/hooks/useDashboard'
 import { AggregatedMetrics } from './AggregatedMetrics'
 import { PortfolioSummaryTable } from './PortfolioSummaryTable'
-import { AllocationChart } from '@/components/charts/AllocationChart'
-import { GainsTreemap } from '@/components/charts/GainsTreemap'
+import { AssetTypeChart } from '@/components/charts/AssetTypeChart'
+import { PortfolioWeightsChart } from '@/components/charts/PortfolioWeightsChart'
+import { DividendOverviewChart } from '@/components/charts/DividendOverviewChart'
 import { LayoutDashboard } from 'lucide-react'
 
 interface DashboardPageProps {
@@ -17,8 +18,9 @@ export function DashboardPage({ onSelectPortfolio }: DashboardPageProps) {
     totalInvested,
     totalDividends,
     ytdDividends,
-    allocations,
-    positions,
+    assetTypeAllocations,
+    portfolioWeights,
+    monthlyDividends,
     portfolioSummaries,
     isLoading,
     isError,
@@ -58,18 +60,27 @@ export function DashboardPage({ onSelectPortfolio }: DashboardPageProps) {
         isLoading={isLoading}
       />
 
-      {/* Charts Row */}
+      {/* Portfolio Weights & Asset Types Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <AllocationChart
-          allocations={allocations}
+        <PortfolioWeightsChart
+          weights={portfolioWeights}
           totalValue={totalNetWorth}
           isLoading={isLoading}
         />
-        <GainsTreemap
-          positions={positions}
+        <AssetTypeChart
+          allocations={assetTypeAllocations}
+          totalValue={totalInvested}
           isLoading={isLoading}
         />
       </div>
+
+      {/* Dividends Overview (full width) */}
+      <DividendOverviewChart
+        monthlyDividends={monthlyDividends}
+        ytdDividends={ytdDividends}
+        totalDividends={totalDividends}
+        isLoading={isLoading}
+      />
 
       {/* Portfolio Summary Table */}
       <PortfolioSummaryTable

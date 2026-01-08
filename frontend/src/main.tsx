@@ -2,8 +2,13 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from '@tanstack/react-router'
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query'
+import { I18nProvider } from 'react-aria'
 import { getRouter } from './router'
+import { initAccentColor } from './hooks/useAccentColor'
 import './index.css'
+
+// Initialize accent color from localStorage before render
+initAccentColor()
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -18,8 +23,10 @@ const router = getRouter()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    <I18nProvider locale="fr-FR">
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </I18nProvider>
   </StrictMode>,
 )
