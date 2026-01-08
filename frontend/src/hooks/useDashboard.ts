@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { usePortfolios } from './usePortfolios'
@@ -77,8 +76,8 @@ export function useDashboard(): AggregatedData {
   const isLoading = portfoliosLoading || summaryQueries.some((q) => q.isLoading)
   const isError = portfoliosError || summaryQueries.some((q) => q.isError)
 
-  // Aggregate data
-  const aggregatedData = useMemo(() => {
+  // Aggregate data (React Compiler handles memoization)
+  const computeAggregatedData = (): AggregatedData => {
     let totalNetWorth = 0
     let totalCash = 0
     let totalInvested = 0
@@ -190,7 +189,7 @@ export function useDashboard(): AggregatedData {
       isLoading,
       isError,
     }
-  }, [portfolios, summaryQueries, dividendQueries, isLoading, isError])
+  }
 
-  return aggregatedData
+  return computeAggregatedData()
 }

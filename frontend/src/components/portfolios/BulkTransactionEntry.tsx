@@ -1,4 +1,6 @@
-import { useState, useCallback, useMemo } from 'react'
+'use client'
+
+import { useState } from 'react'
 import { Button, TooltipTrigger, Tooltip, OverlayArrow } from 'react-aria-components'
 import {
   ArrowLeft,
@@ -79,14 +81,11 @@ export function BulkTransactionEntry({ portfolio, onBack, onSuccess }: BulkTrans
   const createAsset = useCreateAsset()
   const { data: assets } = useAssets()
 
-  const findAssetBySymbol = useCallback(
-    (symbol: string): Asset | undefined => {
-      return assets?.find((a) => a.symbol.toLowerCase() === symbol.toLowerCase())
-    },
-    [assets]
-  )
+  const findAssetBySymbol = (symbol: string): Asset | undefined => {
+    return assets?.find((a) => a.symbol.toLowerCase() === symbol.toLowerCase())
+  }
 
-  const updateRow = useCallback((id: string, field: keyof RowData, value: string) => {
+  const updateRow = (id: string, field: keyof RowData, value: string) => {
     setRows((prev) =>
       prev.map((row) => {
         if (row.id !== id) return row
@@ -119,21 +118,21 @@ export function BulkTransactionEntry({ portfolio, onBack, onSuccess }: BulkTrans
         return updated
       })
     )
-  }, [])
+  }
 
-  const addRow = useCallback(() => {
+  const addRow = () => {
     setRows((prev) => [...prev, createEmptyRow(portfolio.currency)])
-  }, [portfolio.currency])
+  }
 
-  const addMultipleRows = useCallback((count: number) => {
+  const addMultipleRows = (count: number) => {
     setRows((prev) => [...prev, ...Array(count).fill(null).map(() => createEmptyRow(portfolio.currency))])
-  }, [portfolio.currency])
+  }
 
-  const removeRow = useCallback((id: string) => {
+  const removeRow = (id: string) => {
     setRows((prev) => prev.filter((row) => row.id !== id))
-  }, [])
+  }
 
-  const duplicateRow = useCallback((id: string) => {
+  const duplicateRow = (id: string) => {
     setRows((prev) => {
       const index = prev.findIndex((row) => row.id === id)
       if (index === -1) return prev
@@ -142,9 +141,9 @@ export function BulkTransactionEntry({ portfolio, onBack, onSuccess }: BulkTrans
       updated.splice(index + 1, 0, newRow)
       return updated
     })
-  }, [])
+  }
 
-  const validRows = useMemo(() => rows.filter((row) => row.isValid), [rows])
+  const validRows = rows.filter((row) => row.isValid)
   const hasValidRows = validRows.length > 0
 
   const handleSubmit = async () => {

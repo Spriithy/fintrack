@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Button } from 'react-aria-components'
 import { Plus, Briefcase, TrendingUp } from 'lucide-react'
 import { usePortfolios, useDeletePortfolio } from '@/hooks/usePortfolios'
@@ -6,30 +6,16 @@ import { PageHeader } from '@/components/layout'
 import { PortfolioModal } from './PortfolioModal'
 import { DeleteConfirmDialog } from './DeleteConfirmDialog'
 import { PortfolioCard } from './PortfolioCard'
-import { PortfolioDetail } from './PortfolioDetail'
-import { BulkTransactionEntry } from './BulkTransactionEntry'
 import type { Portfolio } from '@/types'
 
 interface PortfoliosPageProps {
-  initialSelectedId?: number | null
+  onSelectPortfolio: (portfolioId: number) => void
 }
 
-export function PortfoliosPage({ initialSelectedId }: PortfoliosPageProps) {
+export function PortfoliosPage({ onSelectPortfolio }: PortfoliosPageProps) {
   const { data: portfolios, isLoading, error } = usePortfolios()
   const deletePortfolio = useDeletePortfolio()
 
-  const [selectedPortfolio, setSelectedPortfolio] = useState<Portfolio | null>(null)
-
-  // Handle navigation from dashboard
-  useEffect(() => {
-    if (initialSelectedId && portfolios) {
-      const portfolio = portfolios.find(p => p.id === initialSelectedId)
-      if (portfolio) {
-        setSelectedPortfolio(portfolio)
-      }
-    }
-  }, [initialSelectedId, portfolios])
-  const [showBulkEntry, setShowBulkEntry] = useState(false)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingPortfolio, setEditingPortfolio] = useState<Portfolio | null>(null)
   const [deletingPortfolio, setDeletingPortfolio] = useState<Portfolio | null>(null)
@@ -40,7 +26,7 @@ export function PortfoliosPage({ initialSelectedId }: PortfoliosPageProps) {
   }
 
   const handleSelect = (portfolio: Portfolio) => {
-    setSelectedPortfolio(portfolio)
+    onSelectPortfolio(portfolio.id)
   }
 
   const handleEdit = (portfolio: Portfolio) => {
@@ -56,9 +42,6 @@ export function PortfoliosPage({ initialSelectedId }: PortfoliosPageProps) {
     if (deletingPortfolio) {
       await deletePortfolio.mutateAsync(deletingPortfolio.id)
       setDeletingPortfolio(null)
-      if (selectedPortfolio?.id === deletingPortfolio.id) {
-        setSelectedPortfolio(null)
-      }
     }
   }
 
@@ -81,45 +64,6 @@ export function PortfoliosPage({ initialSelectedId }: PortfoliosPageProps) {
         </div>
         <p className="text-negative">Erreur lors du chargement des portefeuilles</p>
       </div>
-    )
-  }
-
-  if (selectedPortfolio) {
-    if (showBulkEntry) {
-      return (
-        <BulkTransactionEntry
-          portfolio={selectedPortfolio}
-          onBack={() => setShowBulkEntry(false)}
-          onSuccess={() => setShowBulkEntry(false)}
-        />
-      )
-    }
-
-    return (
-      <>
-        <PortfolioDetail
-          portfolio={selectedPortfolio}
-          onBack={() => setSelectedPortfolio(null)}
-          onEdit={() => handleEdit(selectedPortfolio)}
-          onDelete={() => handleDelete(selectedPortfolio)}
-          onBulkEntry={() => setShowBulkEntry(true)}
-        />
-
-        <PortfolioModal
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          portfolio={editingPortfolio}
-        />
-
-        <DeleteConfirmDialog
-          isOpen={!!deletingPortfolio}
-          onClose={() => setDeletingPortfolio(null)}
-          onConfirm={confirmDelete}
-          title="Supprimer le portefeuille"
-          message={`Êtes-vous sûr de vouloir supprimer le portefeuille "${deletingPortfolio?.name}" ? Cette action est irréversible et supprimera également toutes les opérations associées.`}
-          isLoading={deletePortfolio.isPending}
-        />
-      </>
     )
   }
 
@@ -189,6 +133,7 @@ export function PortfoliosPage({ initialSelectedId }: PortfoliosPageProps) {
 
       {/* Modals */}
       <PortfolioModal
+        key={editingPortfolio?.id ?? 'new'}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         portfolio={editingPortfolio}

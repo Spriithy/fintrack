@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+'use client'
+
+import { useState } from 'react'
 import {
   Dialog,
   Modal,
@@ -25,30 +27,12 @@ import {
   Text,
 } from 'react-aria-components'
 import { useFilter } from 'react-aria'
-import { useForm, Controller } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
+import { useForm, useStore } from '@tanstack/react-form'
 import { X, ChevronLeft, ChevronRight, Plus, ChevronDown } from 'lucide-react'
 import { useCreateTransaction, useUpdateTransaction } from '@/hooks/useTransactions'
 import { useAssets, useCreateAsset } from '@/hooks/useAssets'
 import { TRANSACTION_TYPES, ASSET_TYPES as ASSET_TYPE_OPTIONS, type Transaction, type TransactionType, type AssetType } from '@/types'
 import { parseDate, today, getLocalTimeZone } from '@internationalized/date'
-
-const transactionSchema = z.object({
-  type: z.string().min(1, 'Le type est requis'),
-  execution_date: z.string().min(1, 'La date est requise'),
-  ex_date: z.string().nullable().optional(),
-  asset_id: z.number().nullable().optional(),
-  quantity: z.string().nullable().optional(),
-  price: z.string().nullable().optional(),
-  amount: z.string().min(1, 'Le montant est requis'),
-  currency: z.string().min(1, 'La devise est requise'),
-  fees: z.string().optional(),
-  taxes: z.string().optional(),
-  notes: z.string().nullable().optional(),
-})
-
-type TransactionFormData = z.infer<typeof transactionSchema>
 
 interface TransactionModalProps {
   isOpen: boolean
@@ -73,165 +57,97 @@ export function TransactionModal({ isOpen, onClose, portfolioId, currency, trans
   const { data: assets } = useAssets()
   const isEditing = !!transaction
 
-  const [assetInputValue, setAssetInputValue] = useState('')
+  const [assetInputValue, setAssetInputValue] = useState(() => transaction?.asset?.symbol ?? '')
   const [assetError, setAssetError] = useState(false)
   const [pendingNewAsset, setPendingNewAsset] = useState<PendingNewAsset | null>(null)
 
   const { contains } = useFilter({ sensitivity: 'base' })
 
-  const {
-    register,
-    handleSubmit,
-    control,
-    reset,
-    watch,
-    setValue,
-    formState: { errors, isSubmitting },
-  } = useForm<TransactionFormData>({
-    resolver: zodResolver(transactionSchema),
+  const form = useForm({
     defaultValues: {
-      type: 'DEPOSIT',
-      execution_date: today(getLocalTimeZone()).toString(),
-      ex_date: null,
-      asset_id: null,
-      quantity: null,
-      price: null,
-      amount: '',
-      currency: currency,
-      fees: '0',
-      taxes: '0',
-      notes: null,
+      type: transaction?.type ?? 'DEPOSIT' as string,
+      execution_date: transaction?.execution_date ?? today(getLocalTimeZone()).toString(),
+      ex_date: transaction?.ex_date ?? null as string | null,
+      asset_id: transaction?.asset_id ?? null as number | null,
+      quantity: transaction?.quantity ?? null as string | null,
+      price: transaction?.price ?? null as string | null,
+      amount: transaction?.amount ?? '',
+      currency: transaction?.currency ?? currency,
+      fees: transaction?.fees ?? '0',
+      taxes: transaction?.taxes ?? '0',
+      notes: transaction?.notes ?? null as string | null,
+    },
+    onSubmit: async ({ value }) => {
+      const typeRequiresAsset = TRANSACTION_TYPES_WITH_ASSET.includes(value.type as TransactionType)
+
+      if (typeRequiresAsset && !value.asset_id && !pendingNewAsset) {
+        setAssetError(true)
+        return
+      }
+      setAssetError(false)
+
+      try {
+        let assetId = value.asset_id
+
+        if (typeRequiresAsset && pendingNewAsset && !value.asset_id) {
+          const newAsset = await createAsset.mutateAsync({
+            symbol: pendingNewAsset.symbol,
+            name: pendingNewAsset.symbol,
+            asset_type: pendingNewAsset.asset_type,
+            currency: value.currency || currency,
+          })
+          assetId = newAsset.id
+        }
+
+        const typeRequiresQtyPrice = TRANSACTION_TYPES_WITH_QTY_PRICE.includes(value.type as TransactionType)
+
+        const payload = {
+          ...value,
+          portfolio_id: portfolioId,
+          type: value.type as TransactionType,
+          asset_id: typeRequiresAsset ? assetId : null,
+          quantity: typeRequiresQtyPrice ? value.quantity : null,
+          price: typeRequiresQtyPrice ? value.price : null,
+        }
+
+        if (isEditing && transaction) {
+          await updateTransaction.mutateAsync({ id: transaction.id, ...payload })
+        } else {
+          await createTransaction.mutateAsync(payload)
+        }
+        onClose()
+      } catch (error) {
+        console.error('Failed to save transaction:', error)
+      }
     },
   })
 
-  const transactionType = watch('type') as TransactionType
-  const quantity = watch('quantity')
-  const price = watch('price')
+  const transactionType = useStore(form.store, (state) => state.values.type) as TransactionType
+  const quantity = useStore(form.store, (state) => state.values.quantity)
+  const price = useStore(form.store, (state) => state.values.price)
   const requiresAsset = TRANSACTION_TYPES_WITH_ASSET.includes(transactionType)
   const requiresQtyPrice = TRANSACTION_TYPES_WITH_QTY_PRICE.includes(transactionType)
 
-  // Auto-calculate amount only for BUY/SELL (not DIVIDEND)
-  useEffect(() => {
-    if (requiresQtyPrice && quantity && price) {
-      const q = parseFloat(quantity)
-      const p = parseFloat(price)
-      if (!isNaN(q) && !isNaN(p)) {
-        setValue('amount', (q * p).toFixed(2))
-      }
-    }
-  }, [quantity, price, requiresQtyPrice, setValue])
-
-  useEffect(() => {
-    if (isOpen) {
-      if (transaction) {
-        reset({
-          type: transaction.type,
-          execution_date: transaction.execution_date,
-          ex_date: transaction.ex_date,
-          asset_id: transaction.asset_id,
-          quantity: transaction.quantity,
-          price: transaction.price,
-          amount: transaction.amount,
-          currency: transaction.currency,
-          fees: transaction.fees,
-          taxes: transaction.taxes,
-          notes: transaction.notes,
-        })
-        if (transaction.asset) {
-          setAssetInputValue(transaction.asset.symbol)
-        } else {
-          setAssetInputValue('')
-        }
-        setPendingNewAsset(null)
-      } else {
-        reset({
-          type: 'DEPOSIT',
-          execution_date: today(getLocalTimeZone()).toString(),
-          ex_date: null,
-          asset_id: null,
-          quantity: null,
-          price: null,
-          amount: '',
-          currency: currency,
-          fees: '0',
-          taxes: '0',
-          notes: null,
-        })
-        setAssetInputValue('')
-        setAssetError(false)
-        setPendingNewAsset(null)
-      }
-    }
-  }, [isOpen, transaction, currency, reset])
-
-  const onSubmit = async (data: TransactionFormData) => {
-    const typeRequiresAsset = TRANSACTION_TYPES_WITH_ASSET.includes(data.type as TransactionType)
-
-    if (typeRequiresAsset && !data.asset_id && !pendingNewAsset) {
-      setAssetError(true)
-      return
-    }
-    setAssetError(false)
-
-    try {
-      let assetId = data.asset_id
-
-      // Create asset if pending
-      if (typeRequiresAsset && pendingNewAsset && !data.asset_id) {
-        const newAsset = await createAsset.mutateAsync({
-          symbol: pendingNewAsset.symbol,
-          name: pendingNewAsset.symbol,
-          asset_type: pendingNewAsset.asset_type,
-          currency: data.currency || currency,
-        })
-        assetId = newAsset.id
-      }
-
-      const typeRequiresQtyPrice = TRANSACTION_TYPES_WITH_QTY_PRICE.includes(data.type as TransactionType)
-
-      const payload = {
-        ...data,
-        portfolio_id: portfolioId,
-        type: data.type as TransactionType,
-        asset_id: typeRequiresAsset ? assetId : null,
-        quantity: typeRequiresQtyPrice ? data.quantity : null,
-        price: typeRequiresQtyPrice ? data.price : null,
-      }
-
-      if (isEditing) {
-        await updateTransaction.mutateAsync({ id: transaction.id, ...payload })
-      } else {
-        await createTransaction.mutateAsync(payload)
-      }
-      onClose()
-    } catch (error) {
-      console.error('Failed to save transaction:', error)
+  const handleQuantityOrPriceChange = (field: 'quantity' | 'price', value: string) => {
+    form.setFieldValue(field, value)
+    const q = field === 'quantity' ? parseFloat(value) : parseFloat(quantity || '0')
+    const p = field === 'price' ? parseFloat(value) : parseFloat(price || '0')
+    if (requiresQtyPrice && !isNaN(q) && !isNaN(p) && q > 0 && p > 0) {
+      form.setFieldValue('amount', (q * p).toFixed(2))
     }
   }
 
-  const allAssetItems = useMemo(() => {
-    return assets?.map(a => ({ id: a.id, symbol: a.symbol, name: a.name })) ?? []
-  }, [assets])
+  const allAssetItems = assets?.map(a => ({ id: a.id, symbol: a.symbol, name: a.name })) ?? []
 
-  const filteredAssetItems = useMemo(() => {
-    if (!assetInputValue.trim()) {
-      return allAssetItems
-    }
-    return allAssetItems.filter(a =>
-      contains(a.symbol, assetInputValue) || contains(a.name, assetInputValue)
-    )
-  }, [allAssetItems, assetInputValue, contains])
+  const filteredAssetItems = assetInputValue.trim()
+    ? allAssetItems.filter(a => contains(a.symbol, assetInputValue) || contains(a.name, assetInputValue))
+    : allAssetItems
 
-  // Show create options when: input has content AND no exact symbol match exists
-  const canCreateNewAsset = useMemo(() => {
+  const canCreateNewAsset = (() => {
     const trimmedInput = assetInputValue.trim()
     if (!trimmedInput) return false
-
-    const hasExactMatch = allAssetItems.some(
-      a => a.symbol.toLowerCase() === trimmedInput.toLowerCase()
-    )
-    return !hasExactMatch
-  }, [allAssetItems, assetInputValue])
+    return !allAssetItems.some(a => a.symbol.toLowerCase() === trimmedInput.toLowerCase())
+  })()
 
   const newAssetSymbol = assetInputValue.trim().toUpperCase()
 
@@ -241,44 +157,36 @@ export function TransactionModal({ isOpen, onClose, portfolioId, currency, trans
 
   const handleAssetInputChange = (value: string) => {
     setAssetInputValue(value)
-
-    // Clear pending new asset if input changes
     if (pendingNewAsset && value.toUpperCase() !== pendingNewAsset.symbol) {
       setPendingNewAsset(null)
     }
-
-    // Clear existing selection if input no longer matches
-    const currentAssetId = watch('asset_id')
+    const currentAssetId = form.getFieldValue('asset_id')
     if (currentAssetId) {
       const currentAsset = allAssetItems.find(a => a.id === currentAssetId)
       if (currentAsset && !contains(currentAsset.symbol, value)) {
-        setValue('asset_id', null)
+        form.setFieldValue('asset_id', null)
       }
     }
-
     if (assetError) setAssetError(false)
   }
 
   const handleAssetSelectionChange = (key: React.Key | null) => {
     if (key === null) return
-
-    // Check if it's a "create new" option (format: "new-{assetType}")
     const keyStr = String(key)
     if (keyStr.startsWith('new-')) {
       const assetType = keyStr.replace('new-', '') as AssetType
       const symbol = assetInputValue.trim().toUpperCase()
       if (symbol) {
         setPendingNewAsset({ symbol, asset_type: assetType })
-        setValue('asset_id', null)
+        form.setFieldValue('asset_id', null)
         setAssetInputValue(symbol)
         setAssetError(false)
       }
     } else {
-      // Existing asset selected
       const assetId = Number(key)
       const selectedAsset = allAssetItems.find(a => a.id === assetId)
       if (selectedAsset) {
-        setValue('asset_id', assetId)
+        form.setFieldValue('asset_id', assetId)
         setAssetInputValue(selectedAsset.symbol)
         setPendingNewAsset(null)
         setAssetError(false)
@@ -309,15 +217,20 @@ export function TransactionModal({ isOpen, onClose, portfolioId, currency, trans
                 </Button>
               </div>
 
-              <Form onSubmit={handleSubmit(onSubmit)} className="p-4 space-y-4">
+              <Form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  form.handleSubmit()
+                }}
+                className="p-4 space-y-4"
+              >
                 <div className="grid grid-cols-2 gap-4">
-                  <Controller
-                    name="type"
-                    control={control}
-                    render={({ field }) => (
+                  <form.Field name="type">
+                    {(field) => (
                       <Select
-                        selectedKey={field.value}
-                        onSelectionChange={(key) => field.onChange(key)}
+                        selectedKey={field.state.value}
+                        onSelectionChange={(key) => field.handleChange(String(key))}
                         className="space-y-1"
                       >
                         <Label className="text-sm font-medium">Type d'opération</Label>
@@ -340,15 +253,13 @@ export function TransactionModal({ isOpen, onClose, portfolioId, currency, trans
                         </Popover>
                       </Select>
                     )}
-                  />
+                  </form.Field>
 
-                  <Controller
-                    name="execution_date"
-                    control={control}
-                    render={({ field }) => (
+                  <form.Field name="execution_date">
+                    {(field) => (
                       <DatePicker
-                        value={field.value ? parseDate(field.value) : null}
-                        onChange={(date) => field.onChange(date?.toString() ?? null)}
+                        value={field.state.value ? parseDate(field.state.value) : null}
+                        onChange={(date) => field.handleChange(date?.toString() ?? '')}
                         className="space-y-1"
                       >
                         <Label className="text-sm font-medium">Date d'exécution</Label>
@@ -388,7 +299,7 @@ export function TransactionModal({ isOpen, onClose, portfolioId, currency, trans
                         </Popover>
                       </DatePicker>
                     )}
-                  />
+                  </form.Field>
                 </div>
 
                 {requiresAsset && (
@@ -483,7 +394,8 @@ export function TransactionModal({ isOpen, onClose, portfolioId, currency, trans
                         <TextField className="space-y-1">
                           <Label className="text-sm font-medium">Quantité</Label>
                           <Input
-                            {...register('quantity')}
+                            value={quantity ?? ''}
+                            onChange={(e) => handleQuantityOrPriceChange('quantity', e.target.value)}
                             type="number"
                             step="any"
                             placeholder="0"
@@ -494,7 +406,8 @@ export function TransactionModal({ isOpen, onClose, portfolioId, currency, trans
                         <TextField className="space-y-1">
                           <Label className="text-sm font-medium">Prix unitaire</Label>
                           <Input
-                            {...register('price')}
+                            value={price ?? ''}
+                            onChange={(e) => handleQuantityOrPriceChange('price', e.target.value)}
                             type="number"
                             step="any"
                             placeholder="0.00"
@@ -505,13 +418,11 @@ export function TransactionModal({ isOpen, onClose, portfolioId, currency, trans
                     )}
 
                     {transactionType === 'DIVIDEND' && (
-                      <Controller
-                        name="ex_date"
-                        control={control}
-                        render={({ field }) => (
+                      <form.Field name="ex_date">
+                        {(field) => (
                           <DatePicker
-                            value={field.value ? parseDate(field.value) : null}
-                            onChange={(date) => field.onChange(date?.toString() ?? null)}
+                            value={field.state.value ? parseDate(field.state.value) : null}
+                            onChange={(date) => field.handleChange(date?.toString() ?? null)}
                             className="space-y-1"
                           >
                             <Label className="text-sm font-medium">Date ex-dividende</Label>
@@ -551,72 +462,103 @@ export function TransactionModal({ isOpen, onClose, portfolioId, currency, trans
                             </Popover>
                           </DatePicker>
                         )}
-                      />
+                      </form.Field>
                     )}
                   </>
                 )}
 
                 <div className="grid grid-cols-2 gap-4">
-                  <TextField
-                    isInvalid={!!errors.amount}
-                    className="space-y-1"
+                  <form.Field
+                    name="amount"
+                    validators={{
+                      onChange: ({ value }) => !value ? 'Le montant est requis' : undefined,
+                    }}
                   >
-                    <Label className="text-sm font-medium">Montant{requiresQtyPrice && ' (calculé)'}</Label>
-                    <Input
-                      {...register('amount')}
-                      type="number"
-                      step="any"
-                      placeholder="0.00"
-                      readOnly={requiresQtyPrice}
-                      className={`w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 ${requiresQtyPrice ? 'bg-muted text-muted-foreground cursor-not-allowed' : 'bg-background'}`}
-                    />
-                    {errors.amount && (
-                      <p className="text-sm text-destructive">{errors.amount.message}</p>
+                    {(field) => (
+                      <TextField
+                        isInvalid={field.state.meta.errors.length > 0}
+                        className="space-y-1"
+                      >
+                        <Label className="text-sm font-medium">Montant{requiresQtyPrice && ' (calculé)'}</Label>
+                        <Input
+                          value={field.state.value}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          onBlur={field.handleBlur}
+                          type="number"
+                          step="any"
+                          placeholder="0.00"
+                          readOnly={requiresQtyPrice}
+                          className={`w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 ${requiresQtyPrice ? 'bg-muted text-muted-foreground cursor-not-allowed' : 'bg-background'}`}
+                        />
+                        {field.state.meta.errors.length > 0 && (
+                          <p className="text-sm text-destructive">{field.state.meta.errors[0]}</p>
+                        )}
+                      </TextField>
                     )}
-                  </TextField>
+                  </form.Field>
 
-                  <TextField className="space-y-1">
-                    <Label className="text-sm font-medium">Devise</Label>
-                    <Input
-                      {...register('currency')}
-                      placeholder="EUR"
-                      className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
-                    />
-                  </TextField>
+                  <form.Field name="currency">
+                    {(field) => (
+                      <TextField className="space-y-1">
+                        <Label className="text-sm font-medium">Devise</Label>
+                        <Input
+                          value={field.state.value}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          placeholder="EUR"
+                          className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        />
+                      </TextField>
+                    )}
+                  </form.Field>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
-                  <TextField className="space-y-1">
-                    <Label className="text-sm font-medium">Frais</Label>
-                    <Input
-                      {...register('fees')}
-                      type="number"
-                      step="any"
-                      placeholder="0.00"
-                      className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
-                    />
-                  </TextField>
+                  <form.Field name="fees">
+                    {(field) => (
+                      <TextField className="space-y-1">
+                        <Label className="text-sm font-medium">Frais</Label>
+                        <Input
+                          value={field.state.value}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          type="number"
+                          step="any"
+                          placeholder="0.00"
+                          className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        />
+                      </TextField>
+                    )}
+                  </form.Field>
 
-                  <TextField className="space-y-1">
-                    <Label className="text-sm font-medium">Taxes</Label>
-                    <Input
-                      {...register('taxes')}
-                      type="number"
-                      step="any"
-                      placeholder="0.00"
-                      className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
-                    />
-                  </TextField>
+                  <form.Field name="taxes">
+                    {(field) => (
+                      <TextField className="space-y-1">
+                        <Label className="text-sm font-medium">Taxes</Label>
+                        <Input
+                          value={field.state.value}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          type="number"
+                          step="any"
+                          placeholder="0.00"
+                          className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        />
+                      </TextField>
+                    )}
+                  </form.Field>
                 </div>
 
-                <TextField className="space-y-1">
-                  <Label className="text-sm font-medium">Notes</Label>
-                  <Input
-                    {...register('notes')}
-                    placeholder="Notes optionnelles..."
-                    className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
-                  />
-                </TextField>
+                <form.Field name="notes">
+                  {(field) => (
+                    <TextField className="space-y-1">
+                      <Label className="text-sm font-medium">Notes</Label>
+                      <Input
+                        value={field.state.value ?? ''}
+                        onChange={(e) => field.handleChange(e.target.value || null)}
+                        placeholder="Notes optionnelles..."
+                        className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
+                      />
+                    </TextField>
+                  )}
+                </form.Field>
 
                 <div className="flex gap-3 pt-4">
                   <Button
@@ -626,13 +568,17 @@ export function TransactionModal({ isOpen, onClose, portfolioId, currency, trans
                   >
                     Annuler
                   </Button>
-                  <Button
-                    type="submit"
-                    isDisabled={isSubmitting}
-                    className="flex-1 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors disabled:opacity-50"
-                  >
-                    {isSubmitting ? 'Enregistrement...' : isEditing ? 'Modifier' : 'Créer'}
-                  </Button>
+                  <form.Subscribe selector={(state) => state.isSubmitting}>
+                    {(isSubmitting) => (
+                      <Button
+                        type="submit"
+                        isDisabled={isSubmitting}
+                        className="flex-1 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors disabled:opacity-50"
+                      >
+                        {isSubmitting ? 'Enregistrement...' : isEditing ? 'Modifier' : 'Créer'}
+                      </Button>
+                    )}
+                  </form.Subscribe>
                 </div>
               </Form>
             </>

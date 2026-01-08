@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import {
   BarChart,
   Bar,
@@ -34,46 +33,42 @@ interface DividendChartProps {
 
 export function DividendChart({ data, currency }: DividendChartProps) {
   // Transform data for Recharts stacked bar chart
-  const { chartData, uniqueAssets } = useMemo(() => {
-    const assets = new Set<string>()
+  const assets = new Set<string>()
 
-    // Collect all unique asset symbols
-    data.months.forEach((month) => {
-      month.by_asset.forEach((asset) => assets.add(asset.symbol))
+  // Collect all unique asset symbols
+  data.months.forEach((month) => {
+    month.by_asset.forEach((asset) => assets.add(asset.symbol))
+  })
+
+  const uniqueAssets = Array.from(assets)
+
+  // Format month labels and create data points
+  const chartData = data.months.map((month) => {
+    const [year, monthNum] = month.month.split('-')
+    const monthLabel = new Date(Number(year), Number(monthNum) - 1).toLocaleDateString(
+      'fr-FR',
+      { month: 'short' }
+    )
+
+    const point: Record<string, string | number> = {
+      month: monthLabel,
+      total: Number(month.total),
+    }
+
+    // Add each asset's amount
+    month.by_asset.forEach((asset) => {
+      point[asset.symbol] = Number(asset.amount)
     })
 
-    const uniqueAssets = Array.from(assets)
-
-    // Format month labels and create data points
-    const chartData = data.months.map((month) => {
-      const [year, monthNum] = month.month.split('-')
-      const monthLabel = new Date(Number(year), Number(monthNum) - 1).toLocaleDateString(
-        'fr-FR',
-        { month: 'short' }
-      )
-
-      const point: Record<string, string | number> = {
-        month: monthLabel,
-        total: Number(month.total),
+    // Fill in zeros for assets not present in this month
+    uniqueAssets.forEach((symbol) => {
+      if (!(symbol in point)) {
+        point[symbol] = 0
       }
-
-      // Add each asset's amount
-      month.by_asset.forEach((asset) => {
-        point[asset.symbol] = Number(asset.amount)
-      })
-
-      // Fill in zeros for assets not present in this month
-      uniqueAssets.forEach((symbol) => {
-        if (!(symbol in point)) {
-          point[symbol] = 0
-        }
-      })
-
-      return point
     })
 
-    return { chartData, uniqueAssets }
-  }, [data])
+    return point
+  })
 
   const totalYear = Number(data.total_year)
 

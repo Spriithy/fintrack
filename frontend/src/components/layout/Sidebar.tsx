@@ -1,19 +1,19 @@
+'use client'
+
 import { useState, useEffect } from 'react'
+import { Link } from '@tanstack/react-router'
 import { TrendingUp, LayoutDashboard, Wallet, LogOut, Palette, Upload, Settings } from 'lucide-react'
 
-export type PageType = 'dashboard' | 'portfolios' | 'import-test' | 'admin'
-
 interface SidebarProps {
-  currentPage: PageType
-  onNavigate: (page: PageType) => void
+  currentPath: string
   onLogout: () => void
 }
 
 interface NavItemProps {
   icon: React.ReactNode
   label: string
+  to: string
   isActive: boolean
-  onClick: () => void
 }
 
 // Accent color presets
@@ -26,10 +26,10 @@ const ACCENT_COLORS = [
   { name: 'Emerald', value: '#10B981', hover: '#059669' },
 ]
 
-function NavItem({ icon, label, isActive, onClick }: NavItemProps) {
+function NavItem({ icon, label, to, isActive }: NavItemProps) {
   return (
-    <button
-      onClick={onClick}
+    <Link
+      to={to}
       className={`
         w-full flex items-center gap-3 px-4 py-3 text-sm font-medium
         border-l-3 transition-all duration-150
@@ -41,7 +41,7 @@ function NavItem({ icon, label, isActive, onClick }: NavItemProps) {
     >
       {icon}
       {label}
-    </button>
+    </Link>
   )
 }
 
@@ -52,7 +52,7 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
-export function Sidebar({ currentPage, onNavigate, onLogout }: SidebarProps) {
+export function Sidebar({ currentPath, onLogout }: SidebarProps) {
   const [selectedColor, setSelectedColor] = useState(() => {
     return localStorage.getItem('accent-color') || ACCENT_COLORS[0].value
   })
@@ -92,14 +92,14 @@ export function Sidebar({ currentPage, onNavigate, onLogout }: SidebarProps) {
         <NavItem
           icon={<LayoutDashboard className="w-5 h-5" />}
           label="Tableau de bord"
-          isActive={currentPage === 'dashboard'}
-          onClick={() => onNavigate('dashboard')}
+          to="/dashboard"
+          isActive={currentPath === '/dashboard'}
         />
         <NavItem
           icon={<Wallet className="w-5 h-5" />}
           label="Portefeuilles"
-          isActive={currentPage === 'portfolios'}
-          onClick={() => onNavigate('portfolios')}
+          to="/portfolios"
+          isActive={currentPath.startsWith('/portfolios')}
         />
 
         <div className="px-3 mb-2 mt-6">
@@ -110,14 +110,14 @@ export function Sidebar({ currentPage, onNavigate, onLogout }: SidebarProps) {
         <NavItem
           icon={<Upload className="w-5 h-5" />}
           label="Import IBKR"
-          isActive={currentPage === 'import-test'}
-          onClick={() => onNavigate('import-test')}
+          to="/import"
+          isActive={currentPath === '/import'}
         />
         <NavItem
           icon={<Settings className="w-5 h-5" />}
           label="Administration"
-          isActive={currentPage === 'admin'}
-          onClick={() => onNavigate('admin')}
+          to="/admin"
+          isActive={currentPath === '/admin'}
         />
       </nav>
 

@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import {
   Upload,
@@ -52,7 +52,7 @@ export function ImportTestPage() {
     },
   })
 
-  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0]
     if (selectedFile) {
       setFile(selectedFile)
@@ -61,7 +61,7 @@ export function ImportTestPage() {
       setImportResult(null)
       setPageState('upload')
     }
-  }, [])
+  }
 
   const handlePreview = async () => {
     if (!selectedPortfolioId || !file) return

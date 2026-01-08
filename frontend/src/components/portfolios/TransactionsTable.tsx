@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Button } from 'react-aria-components'
+import { useState } from 'react'
+import { Button, Checkbox } from 'react-aria-components'
 import { createColumnHelper } from '@tanstack/react-table'
 import { Pencil, Trash2, Plus, Receipt } from 'lucide-react'
 import { DataTable } from '@/components/tables'
@@ -52,15 +52,11 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
   const [deletingTransaction, setDeletingTransaction] = useState<Transaction | null>(null)
   const [showForex, setShowForex] = useState(false)
 
-  const forexCount = useMemo(() => {
-    if (!transactions) return 0
-    return transactions.filter((t) => t.type === 'FOREX').length
-  }, [transactions])
-
-  const columnFilters = useMemo(() => {
-    if (showForex) return []
-    return [{ id: 'type', value: 'FOREX' }]
-  }, [showForex])
+  // React Compiler handles memoization automatically
+  const forexCount = transactions?.filter((t) => t.type === 'FOREX').length ?? 0
+  const filteredTransactions = transactions
+    ? (showForex ? transactions : transactions.filter((t) => t.type !== 'FOREX'))
+    : []
 
   const handleCreate = () => {
     setEditingTransaction(null)
@@ -87,139 +83,123 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
     return TRANSACTION_TYPES.find((t) => t.value === type)?.label ?? type
   }
 
-  const columns = useMemo(
-    () => [
-      columnHelper.accessor('execution_date', {
-        header: 'Date',
-        cell: (info) => (
-          <span className="tabular-nums text-foreground">{formatDate(info.getValue())}</span>
-        ),
-      }),
-      columnHelper.accessor('type', {
-        header: 'Type',
-        cell: (info) => {
-          const type = info.getValue()
-          const styleClass = TYPE_STYLES[type] || 'bg-muted text-muted-foreground'
-          return (
-            <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${styleClass}`}>
-              {getTypeLabel(type)}
-            </span>
-          )
-        },
-        filterFn: (row, columnId, filterValue) => {
-          const value = row.getValue(columnId) as string
-          if (Array.isArray(filterValue)) {
-            return !filterValue.includes(value)
-          }
-          return value !== filterValue
-        },
-      }),
-      columnHelper.accessor('asset', {
-        header: 'Actif',
-        cell: (info) => {
-          const asset = info.getValue()
-          return asset ? (
-            <span className="font-medium text-foreground">{asset.symbol}</span>
-          ) : (
-            <span className="text-muted-foreground">-</span>
-          )
-        },
-      }),
-      columnHelper.accessor('quantity', {
-        header: 'Qté',
-        cell: (info) => {
-          const qty = info.getValue()
-          if (!qty) {
-            return <div className="text-right tabular-nums text-muted-foreground">-</div>
-          }
-          const { integer, decimal } = formatQuantityAligned(Number(qty))
-          return (
-            <div className="text-right tabular-nums text-foreground">
-              {integer}
-              <span className="text-muted-foreground">,{decimal}</span>
-            </div>
-          )
-        },
-      }),
-      columnHelper.accessor('price', {
-        header: 'Prix',
-        cell: (info) => {
-          const price = info.getValue()
-          const tx = info.row.original
-          return (
-            <div className="text-right tabular-nums text-muted-foreground">
-              {price ? formatCurrencyCode(Number(price), tx.currency) : '-'}
-            </div>
-          )
-        },
-      }),
-      columnHelper.accessor('amount', {
-        header: 'Montant',
-        cell: (info) => {
-          const tx = info.row.original
-          return (
-            <div className="text-right tabular-nums font-medium text-foreground">
-              {formatCurrencyCode(Number(info.getValue()), tx.currency)}
-            </div>
-          )
-        },
-      }),
-      columnHelper.accessor('fees', {
-        header: 'Frais',
-        cell: (info) => {
-          const fees = Number(info.getValue())
-          return (
-            <div className="text-right tabular-nums text-muted-foreground">
-              {fees > 0 ? formatCurrencyCode(fees, currency) : '-'}
-            </div>
-          )
-        },
-      }),
-      columnHelper.accessor('taxes', {
-        header: 'Taxes',
-        cell: (info) => {
-          const taxes = Number(info.getValue())
-          const tx = info.row.original
-          return (
-            <div className="text-right tabular-nums text-muted-foreground">
-              {taxes > 0 ? formatCurrencyCode(taxes, tx.currency) : '-'}
-            </div>
-          )
-        },
-      }),
-      columnHelper.display({
-        id: 'actions',
-        header: '',
-        size: 80,
-        cell: (info) => {
-          const tx = info.row.original
-          return (
-            <div className="flex gap-1 justify-end">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  handleEdit(tx)
-                }}
-                className="p-1.5 hover:bg-muted rounded transition-colors text-muted-foreground hover:text-foreground"
-              >
-                <Pencil className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  handleDelete(tx)
-                }}
-                className="p-1.5 text-muted-foreground hover:text-negative hover:bg-negative/10 rounded transition-colors"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )
-        },
-      }),
-    ],
-    [currency]
-  )
+  const columns = [
+    columnHelper.accessor('execution_date', {
+      header: 'Date',
+      cell: (info) => (
+        <span className="tabular-nums text-foreground">{formatDate(info.getValue())}</span>
+      ),
+    }),
+    columnHelper.accessor('type', {
+      header: 'Type',
+      cell: (info) => {
+        const type = info.getValue()
+        const styleClass = TYPE_STYLES[type] || 'bg-muted text-muted-foreground'
+        return (
+          <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${styleClass}`}>
+            {getTypeLabel(type)}
+          </span>
+        )
+      },
+    }),
+    columnHelper.accessor('asset', {
+      header: 'Actif',
+      cell: (info) => {
+        const asset = info.getValue()
+        return asset ? (
+          <span className="font-medium text-foreground">{asset.symbol}</span>
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        )
+      },
+    }),
+    columnHelper.accessor('quantity', {
+      header: 'Qté',
+      cell: (info) => {
+        const qty = info.getValue()
+        if (!qty) {
+          return <div className="text-right tabular-nums text-muted-foreground">-</div>
+        }
+        const { integer, decimal } = formatQuantityAligned(Number(qty))
+        return (
+          <div className="text-right tabular-nums text-foreground">
+            {integer}
+            <span className="text-muted-foreground">,{decimal}</span>
+          </div>
+        )
+      },
+    }),
+    columnHelper.accessor('price', {
+      header: 'Prix',
+      cell: (info) => {
+        const price = info.getValue()
+        const tx = info.row.original
+        return (
+          <div className="text-right tabular-nums text-muted-foreground">
+            {price ? formatCurrencyCode(Number(price), tx.currency) : '-'}
+          </div>
+        )
+      },
+    }),
+    columnHelper.accessor('amount', {
+      header: 'Montant',
+      cell: (info) => {
+        const tx = info.row.original
+        return (
+          <div className="text-right tabular-nums font-medium text-foreground">
+            {formatCurrencyCode(Number(info.getValue()), tx.currency)}
+          </div>
+        )
+      },
+    }),
+    columnHelper.accessor('fees', {
+      header: 'Frais',
+      cell: (info) => {
+        const fees = Number(info.getValue())
+        return (
+          <div className="text-right tabular-nums text-muted-foreground">
+            {fees > 0 ? formatCurrencyCode(fees, currency) : '-'}
+          </div>
+        )
+      },
+    }),
+    columnHelper.accessor('taxes', {
+      header: 'Taxes',
+      cell: (info) => {
+        const taxes = Number(info.getValue())
+        const tx = info.row.original
+        return (
+          <div className="text-right tabular-nums text-muted-foreground">
+            {taxes > 0 ? formatCurrencyCode(taxes, tx.currency) : '-'}
+          </div>
+        )
+      },
+    }),
+    columnHelper.display({
+      id: 'actions',
+      header: '',
+      size: 80,
+      cell: (info) => {
+        const tx = info.row.original
+        return (
+          <div className="flex gap-1 justify-end">
+            <Button
+              onPress={() => handleEdit(tx)}
+              className="p-1.5 hover:bg-muted rounded transition-colors text-muted-foreground hover:text-foreground"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </Button>
+            <Button
+              onPress={() => handleDelete(tx)}
+              className="p-1.5 text-muted-foreground hover:text-negative hover:bg-negative/10 rounded transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+        )
+      },
+    }),
+  ]
 
   if (isLoading) {
     return (
@@ -247,15 +227,18 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
         <div className="flex items-center gap-4">
           <h2 className="font-display text-lg text-foreground">Opérations</h2>
           {forexCount > 0 && (
-            <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-              <input
-                type="checkbox"
-                checked={showForex}
-                onChange={(e) => setShowForex(e.target.checked)}
-                className="rounded border-border"
-              />
+            <Checkbox
+              isSelected={showForex}
+              onChange={setShowForex}
+              className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer group"
+            >
+              <div className="w-4 h-4 border border-border rounded flex items-center justify-center bg-background group-data-[selected]:bg-primary group-data-[selected]:border-primary transition-colors">
+                <svg className="w-3 h-3 text-primary-foreground opacity-0 group-data-[selected]:opacity-100 transition-opacity" viewBox="0 0 12 12" fill="none">
+                  <path d="M2 6l3 3 5-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </div>
               Afficher change ({forexCount})
-            </label>
+            </Checkbox>
           )}
         </div>
         <Button
@@ -267,11 +250,10 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
         </Button>
       </div>
 
-      {transactions && transactions.length > 0 ? (
+      {filteredTransactions.length > 0 ? (
         <DataTable
-          data={transactions}
+          data={filteredTransactions}
           columns={columns}
-          columnFilters={columnFilters}
           density="compact"
         />
       ) : (
@@ -289,6 +271,7 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
       )}
 
       <TransactionModal
+        key={editingTransaction?.id ?? 'new'}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         portfolioId={portfolioId}

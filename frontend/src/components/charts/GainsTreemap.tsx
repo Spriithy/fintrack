@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+'use client'
+
 import { Treemap, ResponsiveContainer, Tooltip } from 'recharts'
 import { TrendingUp, TrendingDown } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
@@ -149,24 +150,18 @@ export function GainsTreemap({
   currency = 'EUR',
   isLoading = false,
 }: GainsTreemapProps) {
-  const treemapData = useMemo(() => {
-    if (!positions.length) return []
+  const treemapData = positions.length === 0 ? [] : positions
+    .filter((pos) => pos.value > 0)
+    .map((pos) => ({
+      name: pos.name,
+      symbol: pos.symbol,
+      size: Math.abs(pos.value),
+      gain: pos.gain,
+      gainPercent: pos.gainPercent,
+      fill: getGainColor(pos.gainPercent),
+    }))
 
-    return positions
-      .filter((pos) => pos.value > 0)
-      .map((pos) => ({
-        name: pos.name,
-        symbol: pos.symbol,
-        size: Math.abs(pos.value),
-        gain: pos.gain,
-        gainPercent: pos.gainPercent,
-        fill: getGainColor(pos.gainPercent),
-      }))
-  }, [positions])
-
-  const totalGain = useMemo(() => {
-    return positions.reduce((sum, pos) => sum + pos.gain, 0)
-  }, [positions])
+  const totalGain = positions.reduce((sum, pos) => sum + pos.gain, 0)
 
   if (isLoading) {
     return (

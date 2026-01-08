@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+'use client'
+
 import {
   Dialog,
   Modal,
@@ -22,23 +23,11 @@ import {
   CalendarCell,
   Group,
 } from 'react-aria-components'
-import { useForm, Controller } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
+import { useForm } from '@tanstack/react-form'
 import { X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useCreatePortfolio, useUpdatePortfolio } from '@/hooks/usePortfolios'
 import { PORTFOLIO_TYPES, type Portfolio } from '@/types'
 import { parseDate } from '@internationalized/date'
-
-const portfolioSchema = z.object({
-  name: z.string().min(1, 'Le nom est requis'),
-  broker: z.string().min(1, 'Le courtier est requis'),
-  account_type: z.string().min(1, 'Le type de compte est requis'),
-  currency: z.string().min(1, 'La devise est requise'),
-  opened_at: z.string().nullable().optional(),
-})
-
-type PortfolioFormData = z.infer<typeof portfolioSchema>
 
 interface PortfolioModalProps {
   isOpen: boolean
@@ -51,57 +40,27 @@ export function PortfolioModal({ isOpen, onClose, portfolio }: PortfolioModalPro
   const updatePortfolio = useUpdatePortfolio()
   const isEditing = !!portfolio
 
-  const {
-    register,
-    handleSubmit,
-    control,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm<PortfolioFormData>({
-    resolver: zodResolver(portfolioSchema),
+  const form = useForm({
     defaultValues: {
-      name: '',
-      broker: '',
-      account_type: 'CTO',
-      currency: 'EUR',
-      opened_at: null,
+      name: portfolio?.name ?? '',
+      broker: portfolio?.broker ?? '',
+      account_type: portfolio?.account_type ?? 'CTO',
+      currency: portfolio?.currency ?? 'EUR',
+      opened_at: portfolio?.opened_at ?? null as string | null,
+    },
+    onSubmit: async ({ value }) => {
+      try {
+        if (isEditing && portfolio) {
+          await updatePortfolio.mutateAsync({ id: portfolio.id, ...value })
+        } else {
+          await createPortfolio.mutateAsync(value)
+        }
+        onClose()
+      } catch (error) {
+        console.error('Failed to save portfolio:', error)
+      }
     },
   })
-
-  useEffect(() => {
-    if (isOpen) {
-      if (portfolio) {
-        reset({
-          name: portfolio.name,
-          broker: portfolio.broker,
-          account_type: portfolio.account_type,
-          currency: portfolio.currency,
-          opened_at: portfolio.opened_at,
-        })
-      } else {
-        reset({
-          name: '',
-          broker: '',
-          account_type: 'CTO',
-          currency: 'EUR',
-          opened_at: null,
-        })
-      }
-    }
-  }, [isOpen, portfolio, reset])
-
-  const onSubmit = async (data: PortfolioFormData) => {
-    try {
-      if (isEditing) {
-        await updatePortfolio.mutateAsync({ id: portfolio.id, ...data })
-      } else {
-        await createPortfolio.mutateAsync(data)
-      }
-      onClose()
-    } catch (error) {
-      console.error('Failed to save portfolio:', error)
-    }
-  }
 
   return (
     <ModalOverlay
@@ -126,44 +85,71 @@ export function PortfolioModal({ isOpen, onClose, portfolio }: PortfolioModalPro
                 </Button>
               </div>
 
-              <Form onSubmit={handleSubmit(onSubmit)} className="p-4 space-y-4">
-                <TextField
-                  isInvalid={!!errors.name}
-                  className="space-y-1"
+              <Form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  form.handleSubmit()
+                }}
+                className="p-4 space-y-4"
+              >
+                <form.Field
+                  name="name"
+                  validators={{
+                    onChange: ({ value }) => !value ? 'Le nom est requis' : undefined,
+                  }}
                 >
-                  <Label className="text-sm font-medium">Nom du portefeuille</Label>
-                  <Input
-                    {...register('name')}
-                    placeholder="Mon PEA Boursorama"
-                    className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
-                  />
-                  {errors.name && (
-                    <p className="text-sm text-destructive">{errors.name.message}</p>
+                  {(field) => (
+                    <TextField
+                      isInvalid={field.state.meta.errors.length > 0}
+                      className="space-y-1"
+                    >
+                      <Label className="text-sm font-medium">Nom du portefeuille</Label>
+                      <Input
+                        value={field.state.value}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        onBlur={field.handleBlur}
+                        placeholder="Mon PEA Boursorama"
+                        className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
+                      />
+                      {field.state.meta.errors.length > 0 && (
+                        <p className="text-sm text-destructive">{field.state.meta.errors[0]}</p>
+                      )}
+                    </TextField>
                   )}
-                </TextField>
+                </form.Field>
 
-                <TextField
-                  isInvalid={!!errors.broker}
-                  className="space-y-1"
+                <form.Field
+                  name="broker"
+                  validators={{
+                    onChange: ({ value }) => !value ? 'Le courtier est requis' : undefined,
+                  }}
                 >
-                  <Label className="text-sm font-medium">Courtier</Label>
-                  <Input
-                    {...register('broker')}
-                    placeholder="Boursorama, Degiro, Trade Republic..."
-                    className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
-                  />
-                  {errors.broker && (
-                    <p className="text-sm text-destructive">{errors.broker.message}</p>
+                  {(field) => (
+                    <TextField
+                      isInvalid={field.state.meta.errors.length > 0}
+                      className="space-y-1"
+                    >
+                      <Label className="text-sm font-medium">Courtier</Label>
+                      <Input
+                        value={field.state.value}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        onBlur={field.handleBlur}
+                        placeholder="Boursorama, Degiro, Trade Republic..."
+                        className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
+                      />
+                      {field.state.meta.errors.length > 0 && (
+                        <p className="text-sm text-destructive">{field.state.meta.errors[0]}</p>
+                      )}
+                    </TextField>
                   )}
-                </TextField>
+                </form.Field>
 
-                <Controller
-                  name="account_type"
-                  control={control}
-                  render={({ field }) => (
+                <form.Field name="account_type">
+                  {(field) => (
                     <Select
-                      selectedKey={field.value}
-                      onSelectionChange={(key) => field.onChange(key)}
+                      selectedKey={field.state.value}
+                      onSelectionChange={(key) => field.handleChange(String(key))}
                       className="space-y-1"
                     >
                       <Label className="text-sm font-medium">Type de compte</Label>
@@ -186,30 +172,39 @@ export function PortfolioModal({ isOpen, onClose, portfolio }: PortfolioModalPro
                       </Popover>
                     </Select>
                   )}
-                />
+                </form.Field>
 
-                <TextField
-                  isInvalid={!!errors.currency}
-                  className="space-y-1"
+                <form.Field
+                  name="currency"
+                  validators={{
+                    onChange: ({ value }) => !value ? 'La devise est requise' : undefined,
+                  }}
                 >
-                  <Label className="text-sm font-medium">Devise</Label>
-                  <Input
-                    {...register('currency')}
-                    placeholder="EUR"
-                    className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
-                  />
-                  {errors.currency && (
-                    <p className="text-sm text-destructive">{errors.currency.message}</p>
+                  {(field) => (
+                    <TextField
+                      isInvalid={field.state.meta.errors.length > 0}
+                      className="space-y-1"
+                    >
+                      <Label className="text-sm font-medium">Devise</Label>
+                      <Input
+                        value={field.state.value}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        onBlur={field.handleBlur}
+                        placeholder="EUR"
+                        className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
+                      />
+                      {field.state.meta.errors.length > 0 && (
+                        <p className="text-sm text-destructive">{field.state.meta.errors[0]}</p>
+                      )}
+                    </TextField>
                   )}
-                </TextField>
+                </form.Field>
 
-                <Controller
-                  name="opened_at"
-                  control={control}
-                  render={({ field }) => (
+                <form.Field name="opened_at">
+                  {(field) => (
                     <DatePicker
-                      value={field.value ? parseDate(field.value) : null}
-                      onChange={(date) => field.onChange(date?.toString() ?? null)}
+                      value={field.state.value ? parseDate(field.state.value) : null}
+                      onChange={(date) => field.handleChange(date?.toString() ?? null)}
                       className="space-y-1"
                     >
                       <Label className="text-sm font-medium">Date d'ouverture</Label>
@@ -249,7 +244,7 @@ export function PortfolioModal({ isOpen, onClose, portfolio }: PortfolioModalPro
                       </Popover>
                     </DatePicker>
                   )}
-                />
+                </form.Field>
 
                 <div className="flex gap-3 pt-4">
                   <Button
@@ -259,13 +254,17 @@ export function PortfolioModal({ isOpen, onClose, portfolio }: PortfolioModalPro
                   >
                     Annuler
                   </Button>
-                  <Button
-                    type="submit"
-                    isDisabled={isSubmitting}
-                    className="flex-1 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors disabled:opacity-50"
-                  >
-                    {isSubmitting ? 'Enregistrement...' : isEditing ? 'Modifier' : 'Créer'}
-                  </Button>
+                  <form.Subscribe selector={(state) => state.isSubmitting}>
+                    {(isSubmitting) => (
+                      <Button
+                        type="submit"
+                        isDisabled={isSubmitting}
+                        className="flex-1 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors disabled:opacity-50"
+                      >
+                        {isSubmitting ? 'Enregistrement...' : isEditing ? 'Modifier' : 'Créer'}
+                      </Button>
+                    )}
+                  </form.Subscribe>
                 </div>
               </Form>
             </>

@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { createColumnHelper } from '@tanstack/react-table'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { DataTable } from '@/components/tables'
@@ -29,8 +28,7 @@ function formatQuantityAligned(value: number | string): { integer: string; decim
 }
 
 export function PositionsTable({ positions, currency }: PositionsTableProps) {
-  const columns = useMemo(
-    () => [
+  const columns = [
       columnHelper.accessor('symbol', {
         header: 'Actif',
         size: 250,
@@ -167,9 +165,7 @@ export function PositionsTable({ positions, currency }: PositionsTableProps) {
           )
         },
       }),
-    ],
-    [currency]
-  )
+  ]
 
   return (
     <DataTable

@@ -1,3 +1,5 @@
+'use client'
+
 import { useState } from 'react'
 import { Button, Form, TextField, Label, Input } from 'react-aria-components'
 import { useLogin } from '@/hooks/useAuth'

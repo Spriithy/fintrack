@@ -1,3 +1,5 @@
+'use client'
+
 import { useState } from 'react'
 import {
   useReactTable,
@@ -11,10 +13,10 @@ import {
   type ColumnFiltersState,
   type PaginationState,
 } from '@tanstack/react-table'
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
+import { Button } from 'react-aria-components'
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
 
 export type { ColumnFiltersState }
-import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
 
 export type TableDensity = 'compact' | 'normal'
 
@@ -53,6 +55,8 @@ export function DataTable<TData>({
   emptyMessage = 'Aucune donnée',
   emptyIcon,
 }: DataTableProps<TData>) {
+  'use no memo' // TanStack Table not yet compatible with React Compiler
+
   const [sorting, setSorting] = useState<SortingState>([])
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -73,6 +77,8 @@ export function DataTable<TData>({
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: sortable ? getSortedRowModel() : undefined,
     getPaginationRowModel: getPaginationRowModel(),
+    autoResetPageIndex: false,
+    autoResetAll: false,
   })
 
   const styles = densityStyles[density]
@@ -157,37 +163,37 @@ export function DataTable<TData>({
             {totalRows} résultat{totalRows > 1 ? 's' : ''}
           </span>
           <div className="flex items-center gap-1">
-            <button
-              onClick={() => table.setPageIndex(0)}
-              disabled={!table.getCanPreviousPage()}
+            <Button
+              onPress={() => table.setPageIndex(0)}
+              isDisabled={!table.getCanPreviousPage()}
               className="p-1.5 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
               <ChevronsLeft className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => table.previousPage()}
-              disabled={!table.getCanPreviousPage()}
+            </Button>
+            <Button
+              onPress={() => table.previousPage()}
+              isDisabled={!table.getCanPreviousPage()}
               className="p-1.5 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
-            </button>
+            </Button>
             <span className="px-3 text-sm tabular-nums">
               {currentPage + 1} / {pageCount}
             </span>
-            <button
-              onClick={() => table.nextPage()}
-              disabled={!table.getCanNextPage()}
+            <Button
+              onPress={() => table.nextPage()}
+              isDisabled={!table.getCanNextPage()}
               className="p-1.5 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => table.setPageIndex(pageCount - 1)}
-              disabled={!table.getCanNextPage()}
+            </Button>
+            <Button
+              onPress={() => table.setPageIndex(pageCount - 1)}
+              isDisabled={!table.getCanNextPage()}
               className="p-1.5 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
               <ChevronsRight className="w-4 h-4" />
-            </button>
+            </Button>
           </div>
         </div>
       )}

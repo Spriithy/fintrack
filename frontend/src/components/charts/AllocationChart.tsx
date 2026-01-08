@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+'use client'
+
 import {
   PieChart,
   Pie,
@@ -75,12 +76,10 @@ export function AllocationChart({
   currency = 'EUR',
   isLoading = false,
 }: AllocationChartProps) {
-  const chartData = useMemo(() => {
-    return allocations.map((item, index) => ({
-      ...item,
-      fill: item.type === 'cash' ? ALLOCATION_COLORS[0] : ALLOCATION_COLORS[(index % (ALLOCATION_COLORS.length - 1)) + 1],
-    }))
-  }, [allocations])
+  const chartData = allocations.map((item, index) => ({
+    ...item,
+    fill: item.type === 'cash' ? ALLOCATION_COLORS[0] : ALLOCATION_COLORS[(index % (ALLOCATION_COLORS.length - 1)) + 1],
+  }))
 
   if (isLoading) {
     return (
