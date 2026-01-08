@@ -1,5 +1,6 @@
 import { Button } from 'react-aria-components'
-import { Pencil, Trash2, FileSpreadsheet, TrendingUp, TrendingDown, Minus, ArrowUpRight, ArrowDownRight } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { Pencil, Trash2, FileSpreadsheet, Upload, TrendingUp, TrendingDown, Minus, ArrowUpRight, ArrowDownRight } from 'lucide-react'
 import { PORTFOLIO_TYPES, type Portfolio, type PortfolioSummary } from '@/types'
 import { formatCurrency } from '@/lib/utils'
 
@@ -64,12 +65,20 @@ export function HeaderVariantA({ portfolio, summary, onEdit, onDelete, onBulkEnt
         </div>
 
         <div className="flex items-center gap-2">
+          <Link
+            to="/import"
+            search={{ portfolioId: portfolio.id }}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors active:scale-[0.98]"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            Import fichier
+          </Link>
           <Button
             onPress={onBulkEntry}
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-accent text-accent-foreground rounded-lg hover:bg-accent/80 transition-colors pressed:scale-[0.98]"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
-            Import
+            Saisie
           </Button>
           <Button
             onPress={onEdit}
