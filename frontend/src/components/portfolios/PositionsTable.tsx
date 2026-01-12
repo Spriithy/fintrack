@@ -31,25 +31,25 @@ export function PositionsTable({ positions, currency }: PositionsTableProps) {
   const columns = [
       columnHelper.accessor('symbol', {
         header: 'Actif',
-        size: 250,
+        size: 300,
         cell: (info) => {
           const position = info.row.original
           return (
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-primary-muted flex items-center justify-center flex-shrink-0">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-primary-muted flex items-center justify-center flex-shrink-0">
                 <span className="text-primary font-semibold text-xs">
-                  {position.symbol.slice(0, 2)}
+                  {position.name.slice(0, 2).toUpperCase()}
                 </span>
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-foreground">{position.symbol}</span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground uppercase">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-medium text-foreground text-sm">{position.name}</span>
+                  <span className="text-[9px] px-1 py-0.5 rounded bg-muted text-muted-foreground uppercase">
                     {position.asset_type}
                   </span>
                 </div>
-                <div className="text-xs text-muted-foreground truncate max-w-[180px]">
-                  {position.name}
+                <div className="text-xs text-muted-foreground truncate">
+                  {position.symbol}
                 </div>
               </div>
             </div>
@@ -58,6 +58,7 @@ export function PositionsTable({ positions, currency }: PositionsTableProps) {
       }),
       columnHelper.accessor('quantity', {
         header: 'Quantité',
+        size: 80,
         cell: (info) => {
           const { integer, decimal } = formatQuantityAligned(info.getValue())
           return (
@@ -70,6 +71,7 @@ export function PositionsTable({ positions, currency }: PositionsTableProps) {
       }),
       columnHelper.accessor('average_cost', {
         header: 'Coût moyen',
+        size: 110,
         cell: (info) => {
           const position = info.row.original
           return (
@@ -81,6 +83,7 @@ export function PositionsTable({ positions, currency }: PositionsTableProps) {
       }),
       columnHelper.accessor('total_cost_basis', {
         header: 'Coût total',
+        size: 110,
         cell: (info) => (
           <div className="text-right tabular-nums font-medium text-foreground">
             {formatCurrencyCode(info.getValue(), currency)}
@@ -89,6 +92,7 @@ export function PositionsTable({ positions, currency }: PositionsTableProps) {
       }),
       columnHelper.accessor('total_dividends', {
         header: 'Dividendes',
+        size: 120,
         cell: (info) => {
           const position = info.row.original
           const valueBase = Number(info.getValue()) || 0
@@ -125,6 +129,7 @@ export function PositionsTable({ positions, currency }: PositionsTableProps) {
       }),
       columnHelper.accessor('realized_pnl', {
         header: '+/- Value',
+        size: 130,
         cell: (info) => {
           const value = Number(info.getValue())
           return (
@@ -150,6 +155,7 @@ export function PositionsTable({ positions, currency }: PositionsTableProps) {
       }),
       columnHelper.accessor('yield_on_cost', {
         header: 'Rendement',
+        size: 100,
         cell: (info) => {
           const value = Number(info.getValue())
           return (
@@ -171,7 +177,8 @@ export function PositionsTable({ positions, currency }: PositionsTableProps) {
     <DataTable
       data={positions}
       columns={columns}
-      density="compact"
+      density="tight"
+      defaultSorting={[{ id: 'total_cost_basis', desc: true }]}
       emptyMessage="Aucune position ouverte"
       emptyIcon={<TrendingUp className="w-10 h-10" />}
     />

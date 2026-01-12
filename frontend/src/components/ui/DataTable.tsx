@@ -18,7 +18,7 @@ import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronUp, Chev
 
 export type { ColumnFiltersState }
 
-export type TableDensity = 'compact' | 'normal'
+export type TableDensity = 'compact' | 'normal' | 'tight'
 
 interface DataTableProps<TData> {
   data: TData[]
@@ -31,6 +31,7 @@ interface DataTableProps<TData> {
   onRowClick?: (row: TData) => void
   emptyMessage?: string
   emptyIcon?: React.ReactNode
+  defaultSorting?: SortingState
 }
 
 const densityStyles = {
@@ -41,6 +42,10 @@ const densityStyles = {
   normal: {
     cell: 'px-4 py-3 text-sm',
     header: 'px-4 py-3',
+  },
+  tight: {
+    cell: 'px-2 py-1.5 text-sm',
+    header: 'px-2 py-1.5',
   },
 }
 
@@ -54,10 +59,11 @@ export function DataTable<TData>({
   onRowClick,
   emptyMessage = 'Aucune donnée',
   emptyIcon,
+  defaultSorting = [],
 }: DataTableProps<TData>) {
   'use no memo' // TanStack Table not yet compatible with React Compiler
 
-  const [sorting, setSorting] = useState<SortingState>([])
+  const [sorting, setSorting] = useState<SortingState>(defaultSorting)
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize,
