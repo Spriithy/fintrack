@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 from app.schemas.asset import AssetResponse
 
-TransactionType = Literal["DEPOSIT", "WITHDRAWAL", "BUY", "SELL", "DIVIDEND", "INTEREST", "FEE", "OPTION_PREMIUM", "FOREX"]
+TransactionType = Literal["DEPOSIT", "WITHDRAWAL", "BUY", "SELL", "DIVIDEND", "INTEREST", "FEE", "OPTION_PREMIUM", "FOREX", "TRANSFER"]
 
 
 class TransactionBase(BaseModel):

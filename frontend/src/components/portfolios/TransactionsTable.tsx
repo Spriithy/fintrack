@@ -6,7 +6,7 @@ import { DataTable } from '@/components/ui/DataTable'
 import { useTransactions, useDeleteTransaction } from '@/hooks/useTransactions'
 import { TRANSACTION_TYPES, type Transaction } from '@/types'
 import { formatDate, formatCurrencyCode } from '@/lib/utils'
-import { TransactionModal } from './TransactionModal'
+import { TransactionDrawer } from './TransactionDrawer'
 import { DeleteConfirmDialog } from './DeleteConfirmDialog'
 
 interface TransactionsTableProps {
@@ -134,9 +134,11 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
       cell: (info) => {
         const price = info.getValue()
         const tx = info.row.original
+        // Price is in asset currency, not transaction currency
+        const priceCurrency = tx.asset?.currency || tx.currency
         return (
           <div className="text-right tabular-nums text-muted-foreground">
-            {price ? formatCurrencyCode(Number(price), tx.currency) : '-'}
+            {price ? formatCurrencyCode(Number(price), priceCurrency) : '-'}
           </div>
         )
       },
@@ -171,6 +173,17 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
         return (
           <div className="text-right tabular-nums text-muted-foreground">
             {taxes > 0 ? formatCurrencyCode(taxes, tx.currency) : '-'}
+          </div>
+        )
+      },
+    }),
+    columnHelper.accessor('fx_rate', {
+      header: 'FX',
+      cell: (info) => {
+        const fxRate = info.getValue()
+        return (
+          <div className="text-right tabular-nums text-xs text-muted-foreground">
+            {fxRate && Number(fxRate) !== 1 ? Number(fxRate).toFixed(4) : '-'}
           </div>
         )
       },
@@ -270,7 +283,7 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
         </div>
       )}
 
-      <TransactionModal
+      <TransactionDrawer
         key={editingTransaction?.id ?? 'new'}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}

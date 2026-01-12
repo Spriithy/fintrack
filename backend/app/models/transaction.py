@@ -20,6 +20,7 @@ class Transaction(Base):
     - FEE: Standalone fee
     - OPTION_PREMIUM: Option premium received (positive) or paid (negative)
     - FOREX: Currency exchange (negative = outflow, positive = inflow)
+    - TRANSFER: Position transfer (incoming securities from another broker, no cash impact)
     """
     __tablename__ = "transactions"
 

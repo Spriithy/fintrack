@@ -10,6 +10,14 @@ export const BROKERS: BrokerConfig[] = [
     fileExtensions: ['.csv'],
     icon: Building2,
   },
+  {
+    id: 'saxo',
+    name: 'Saxo Bank',
+    description: 'Import depuis un rapport d\'activité Saxo (XLSX)',
+    fileTypes: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel'],
+    fileExtensions: ['.xlsx', '.xls'],
+    icon: Building2,
+  },
   // Future brokers can be added here:
   // {
   //   id: 'degiro',

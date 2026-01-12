@@ -32,7 +32,7 @@ import { TRANSACTION_TYPES, ASSET_TYPES as ASSET_TYPE_OPTIONS, type Transaction,
 import { parseDate, today, getLocalTimeZone } from '@internationalized/date'
 import { Drawer } from '@/components/ui/Drawer'
 
-interface TransactionModalProps {
+interface TransactionDrawerProps {
   isOpen: boolean
   onClose: () => void
   portfolioId: number
@@ -48,7 +48,7 @@ interface PendingNewAsset {
   asset_type: AssetType
 }
 
-export function TransactionModal({ isOpen, onClose, portfolioId, currency, transaction }: TransactionModalProps) {
+export function TransactionDrawer({ isOpen, onClose, portfolioId, currency, transaction }: TransactionDrawerProps) {
   const createTransaction = useCreateTransaction()
   const updateTransaction = useUpdateTransaction()
   const createAsset = useCreateAsset()
@@ -73,6 +73,7 @@ export function TransactionModal({ isOpen, onClose, portfolioId, currency, trans
       currency: transaction?.currency ?? currency,
       fees: transaction?.fees ?? '0',
       taxes: transaction?.taxes ?? '0',
+      fx_rate: transaction?.fx_rate ?? null as string | null,
       notes: transaction?.notes ?? null as string | null,
     },
     onSubmit: async ({ value }) => {
@@ -491,6 +492,22 @@ export function TransactionModal({ isOpen, onClose, portfolioId, currency, trans
               </TextField>
             )}
           </form.Field>
+
+          <form.Field name="fx_rate">
+            {(field) => (
+              <TextField className="space-y-1.5">
+                <Label className="text-sm font-medium">Taux de change</Label>
+                <Input
+                  value={field.state.value ?? ''}
+                  onChange={(e) => field.handleChange(e.target.value || null)}
+                  type="number"
+                  step="any"
+                  placeholder="1.0"
+                  className="w-full px-3 py-2 border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary/50"
+                />
+              </TextField>
+            )}
+          </form.Field>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
@@ -526,6 +543,7 @@ export function TransactionModal({ isOpen, onClose, portfolioId, currency, trans
             )}
           </form.Field>
         </div>
+
 
         <form.Field name="notes">
           {(field) => (

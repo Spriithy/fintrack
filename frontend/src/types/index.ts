@@ -104,7 +104,7 @@ export interface AssetEvent {
 }
 
 // Transaction/Operation types
-export type TransactionType = 'DEPOSIT' | 'WITHDRAWAL' | 'BUY' | 'SELL' | 'DIVIDEND' | 'INTEREST' | 'FEE' | 'OPTION_PREMIUM' | 'FOREX'
+export type TransactionType = 'DEPOSIT' | 'WITHDRAWAL' | 'BUY' | 'SELL' | 'DIVIDEND' | 'INTEREST' | 'FEE' | 'OPTION_PREMIUM' | 'FOREX' | 'TRANSFER'
 
 export const TRANSACTION_TYPES: { value: TransactionType; label: string }[] = [
   { value: 'DEPOSIT', label: 'Dépôt' },
@@ -116,6 +116,7 @@ export const TRANSACTION_TYPES: { value: TransactionType; label: string }[] = [
   { value: 'FEE', label: 'Frais' },
   { value: 'OPTION_PREMIUM', label: 'Prime option' },
   { value: 'FOREX', label: 'Change' },
+  { value: 'TRANSFER', label: 'Transfert' },
 ]
 
 export interface Transaction {
@@ -131,6 +132,7 @@ export interface Transaction {
   currency: string
   fees: string
   taxes: string
+  fx_rate: string | null
   notes: string | null
   created_at: string
   updated_at: string
@@ -149,6 +151,7 @@ export interface TransactionCreate {
   currency?: string
   fees?: string
   taxes?: string
+  fx_rate?: string | null
   notes?: string | null
 }
 
@@ -163,6 +166,7 @@ export interface TransactionUpdate {
   currency?: string
   fees?: string
   taxes?: string
+  fx_rate?: string | null
   notes?: string | null
 }
 

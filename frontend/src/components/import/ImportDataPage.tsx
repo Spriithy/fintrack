@@ -16,6 +16,7 @@ import { usePortfolios } from '@/hooks/usePortfolios'
 import type { PreviewResult, ImportResult } from '@/types'
 import { BROKERS, getBrokerById } from './brokers/registry'
 import { IBKRPreview } from './brokers/IBKRPreview'
+import { SaxoPreview } from './brokers/SaxoPreview'
 
 type PageState = 'select-broker' | 'upload' | 'preview' | 'importing' | 'complete'
 
@@ -293,6 +294,16 @@ export function ImportDataPage() {
       {/* Preview Results - render broker-specific preview */}
       {pageState === 'preview' && previewData && selectedBrokerId === 'ibkr' && (
         <IBKRPreview
+          portfolioName={selectedPortfolio?.name ?? ''}
+          previewData={previewData}
+          onImport={handleImport}
+          onReset={handleBackToUpload}
+          isImporting={importMutation.isPending}
+        />
+      )}
+
+      {pageState === 'preview' && previewData && selectedBrokerId === 'saxo' && (
+        <SaxoPreview
           portfolioName={selectedPortfolio?.name ?? ''}
           previewData={previewData}
           onImport={handleImport}

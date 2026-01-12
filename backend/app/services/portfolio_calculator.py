@@ -97,6 +97,9 @@ class PortfolioCalculator:
             elif tx.type == "FOREX":
                 # Forex: amount is already signed (negative = outflow, positive = inflow)
                 balances[currency] += amount - fees
+            elif tx.type == "TRANSFER":
+                # TRANSFER: incoming securities from another broker, no cash impact
+                pass  # No cash movement
 
         # Remove zero balances
         return {k: v for k, v in balances.items() if v != 0}
@@ -196,7 +199,12 @@ class PortfolioCalculator:
             taxes_base = self._to_base_currency(tx.taxes, tx)
 
             # Amounts in native currency (for per-share cost)
-            amount_native = tx.amount
+            # Use price * quantity when available (price is in asset's native currency)
+            # This handles foreign currency trades where amount is in settlement currency
+            if tx.price and tx.quantity:
+                amount_native = tx.price * tx.quantity
+            else:
+                amount_native = tx.amount
             fees_native = tx.fees
             taxes_native = tx.taxes
 
@@ -208,6 +216,19 @@ class PortfolioCalculator:
 
                 # Base currency unit cost (for portfolio totals)
                 total_cost_base = amount_base + fees_base + taxes_base
+                unit_cost_base = total_cost_base / tx.quantity
+                lots_base.append([tx.quantity, unit_cost_base])
+
+            elif tx.type == "TRANSFER" and tx.quantity and tx.quantity > 0:
+                # TRANSFER: incoming securities from another broker
+                # Amount represents the cost basis (price * quantity)
+                # No fees or taxes since no cash was exchanged
+                total_cost_native = amount_native
+                unit_cost_native = total_cost_native / tx.quantity
+                lots_native.append([tx.quantity, unit_cost_native])
+
+                # Base currency unit cost (for portfolio totals)
+                total_cost_base = amount_base
                 unit_cost_base = total_cost_base / tx.quantity
                 lots_base.append([tx.quantity, unit_cost_base])
 
