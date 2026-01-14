@@ -1,5 +1,5 @@
 /* Import fonts */
-@import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 @import "tailwindcss";
 
@@ -71,8 +71,7 @@ html {
 
 body {
   margin: 0;
-  font-family: 'Google Sans', system-ui, -apple-system, sans-serif;
-  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   background-color: var(--color-background);
   color: var(--color-foreground);
   min-height: 100vh;
@@ -95,13 +94,13 @@ body::before {
 
 /* Typography system */
 .font-display {
-  font-family: 'Google Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 
 .font-display-italic {
-  font-family: 'Google Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-style: italic;
   font-weight: 600;
 }
@@ -505,7 +504,7 @@ body::before {
 }
 
 .chart-card-title {
-  font-family: 'Google Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-weight: 600;
   font-size: 1.125rem;
   color: var(--color-foreground);

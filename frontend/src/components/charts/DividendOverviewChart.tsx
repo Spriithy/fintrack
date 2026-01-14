@@ -3,6 +3,7 @@
 import {
   BarChart,
   Bar,
+  BarStack,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -96,7 +97,7 @@ export function DividendOverviewChart({
   monthlyDividends.forEach((month) => {
     Object.keys(month.byPortfolio).forEach((name) => portfolioNames.add(name))
   })
-  const portfolios = Array.from(portfolioNames)
+  const portfolios = Array.from(portfolioNames).sort()
 
   // Determine if showing multiple years
   const years = new Set(monthlyDividends.map((m) => m.month.split('-')[0]))
@@ -127,7 +128,7 @@ export function DividendOverviewChart({
   if (isLoading) {
     return (
       <ChartCard title="Dividendes mensuels" subtitle="Évolution par portefeuille">
-        <div className="h-[300px] flex items-center justify-center">
+        <div className="h-75 flex items-center justify-center">
           <div className="w-full h-48 bg-muted rounded animate-shimmer" />
         </div>
       </ChartCard>
@@ -137,7 +138,7 @@ export function DividendOverviewChart({
   if (monthlyDividends.length === 0 || totalDividends === 0) {
     return (
       <ChartCard title="Dividendes mensuels" subtitle="Évolution par portefeuille">
-        <div className="h-[300px] flex flex-col items-center justify-center text-center">
+        <div className="h-75 flex flex-col items-center justify-center text-center">
           <Coins className="w-10 h-10 text-muted-foreground/30 mb-3" />
           <p className="text-muted-foreground font-medium">Aucun dividende</p>
           <p className="text-sm text-muted-foreground/70 mt-1">
@@ -201,15 +202,15 @@ export function DividendOverviewChart({
               <span className="text-xs text-muted-foreground">{value}</span>
             )}
           />
-          {portfolios.map((name, index) => (
-            <Bar
-              key={name}
-              dataKey={name}
-              stackId="dividends"
-              fill={PORTFOLIO_COLORS[index % PORTFOLIO_COLORS.length]}
-              radius={index === portfolios.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
-            />
-          ))}
+          <BarStack stackId="dividends" radius={[4, 4, 0, 0]}>
+            {portfolios.map((name, index) => (
+              <Bar
+                key={name}
+                dataKey={name}
+                fill={PORTFOLIO_COLORS[index % PORTFOLIO_COLORS.length]}
+              />
+            ))}
+          </BarStack>
         </BarChart>
       </ResponsiveContainer>
     </ChartCard>

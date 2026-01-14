@@ -8,6 +8,7 @@ import {
   Tooltip,
   Legend,
   ResponsiveContainer,
+  BarStack,
 } from 'recharts'
 import { Coins } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
@@ -68,7 +69,7 @@ export function DividendChart({ data, currency, options, onOptionsChange }: Divi
     month.by_group.forEach((group) => groups.add(group.key))
   })
 
-  const uniqueGroups = Array.from(groups)
+  const uniqueGroups = Array.from(groups).sort()
 
   // Determine if we need to show year in labels (for multi-year periods)
   const years = new Set(data.months.map((m) => m.month.split('-')[0]))
@@ -224,16 +225,16 @@ export function DividendChart({ data, currency, options, onOptionsChange }: Divi
               </div>
             )}
           />
-          {uniqueGroups.map((key, index) => (
-            <Bar
-              key={key}
-              dataKey={key}
-              stackId="dividends"
-              fill={ASSET_COLORS[index % ASSET_COLORS.length]}
-              radius={index === uniqueGroups.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
-              hide={hiddenSeries.has(key)}
-            />
-          ))}
+          <BarStack stackId="dividends" radius={[4, 4, 0, 0]}>
+            {uniqueGroups.map((key, index) => (
+              <Bar
+                key={key}
+                dataKey={key}
+                fill={ASSET_COLORS[index % ASSET_COLORS.length]}
+                hide={hiddenSeries.has(key)}
+              />
+            ))}
+          </BarStack>
         </BarChart>
       </ResponsiveContainer>
     </div>
