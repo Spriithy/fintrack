@@ -274,7 +274,7 @@ async def link_portfolio(
     )
     if existing_link:
         raise HTTPException(
-            status_code=400, detail="Ce portfolio est deja lie a une connexion courtier"
+            status_code=400, detail="Ce portfolio est déjà lié à une connexion courtier"
         )
 
     # Create link

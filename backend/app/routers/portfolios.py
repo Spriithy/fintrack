@@ -1,8 +1,15 @@
-from datetime import datetime
 from fastapi import APIRouter, HTTPException, Query, UploadFile, File, status
 
 from app.models import Portfolio
-from app.schemas import PortfolioCreate, PortfolioUpdate, PortfolioResponse, ImportResultResponse, PreviewResultResponse
+from app.schemas import (
+    PortfolioCreate,
+    PortfolioUpdate,
+    PortfolioResponse,
+    ImportResultResponse,
+    ImportResultItemResponse,
+    PreviewResultResponse,
+    PreviewItemResponse,
+)
 from app.schemas.portfolio_summary import PortfolioSummary, DividendSummaryResponse, CostsSummaryResponse
 from app.services import PortfolioCalculator
 from app.services.import_service import IBKRImportService
@@ -10,6 +17,45 @@ from app.services.saxo_import_service import SaxoImportService
 from app.dependencies import CurrentUser, DbSession
 
 router = APIRouter(prefix="/api/portfolios", tags=["portfolios"])
+
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
+
+
+async def validate_and_read_file(
+    file: UploadFile,
+    allowed_extensions: tuple[str, ...],
+    extension_error: str,
+) -> bytes:
+    """Validate file type/size and return content."""
+    if not file.filename or not file.filename.lower().endswith(allowed_extensions):
+        raise HTTPException(status_code=400, detail=extension_error)
+    content = await file.read()
+    if len(content) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=400, detail="File too large (max 10MB)")
+    return content
+
+
+def build_import_response(result) -> ImportResultResponse:
+    """Build ImportResultResponse from service result."""
+    return ImportResultResponse(
+        total_rows=result.total_rows,
+        success_count=result.success_count,
+        error_count=result.error_count,
+        skipped_count=result.skipped_count,
+        items=[ImportResultItemResponse.model_validate(item, from_attributes=True) for item in result.items],
+        created_assets=result.created_assets,
+        created_transaction_ids=result.created_transaction_ids,
+    )
+
+
+def build_preview_response(result) -> PreviewResultResponse:
+    """Build PreviewResultResponse from service result."""
+    return PreviewResultResponse(
+        total_rows=result.total_rows,
+        items=[PreviewItemResponse.model_validate(item, from_attributes=True) for item in result.items],
+        new_assets=result.new_assets,
+        errors=result.errors,
+    )
 
 
 @router.get("", response_model=list[PortfolioResponse])
@@ -146,9 +192,9 @@ async def get_portfolio_costs(
 @router.post("/{portfolio_id}/import/ibkr", response_model=ImportResultResponse)
 async def import_ibkr_csv(
     portfolio_id: int,
+    current_user: CurrentUser,
+    db: DbSession,
     file: UploadFile = File(...),
-    current_user: CurrentUser = None,
-    db: DbSession = None,
 ):
     """
     Import Interactive Brokers activity statement CSV.
@@ -157,42 +203,12 @@ async def import_ibkr_csv(
     Creates assets automatically for unknown symbols.
     Merges withholding tax into dividend transactions.
     """
-    # Validate file type
-    if not file.filename or not file.filename.lower().endswith(".csv"):
-        raise HTTPException(status_code=400, detail="File must be a CSV")
-
-    # Read file content
-    content = await file.read()
-
-    # Validate file size (10MB max)
-    if len(content) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File too large (max 10MB)")
-
+    content = await validate_and_read_file(file, (".csv",), "File must be a CSV")
     try:
         service = IBKRImportService(db, portfolio_id, current_user.id)
-        result = service.import_file(content)
-
-        return ImportResultResponse(
-            total_rows=result.total_rows,
-            success_count=result.success_count,
-            error_count=result.error_count,
-            skipped_count=result.skipped_count,
-            items=[
-                {
-                    "row_number": item.row_number,
-                    "status": item.status,
-                    "transaction_type": item.transaction_type,
-                    "symbol": item.symbol,
-                    "amount": item.amount,
-                    "error_message": item.error_message,
-                }
-                for item in result.items
-            ],
-            created_assets=result.created_assets,
-            created_transaction_ids=result.created_transaction_ids,
-        )
+        return build_import_response(service.import_file(content))
     except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Import failed: {str(e)}")
 
@@ -200,9 +216,9 @@ async def import_ibkr_csv(
 @router.post("/{portfolio_id}/import/ibkr/preview", response_model=PreviewResultResponse)
 async def preview_ibkr_csv(
     portfolio_id: int,
+    current_user: CurrentUser,
+    db: DbSession,
     file: UploadFile = File(...),
-    current_user: CurrentUser = None,
-    db: DbSession = None,
 ):
     """
     Preview Interactive Brokers activity statement CSV (dry run).
@@ -210,56 +226,21 @@ async def preview_ibkr_csv(
     Parses the file and returns what would be imported without committing.
     Use this to verify the parser before actually importing.
     """
-    # Validate file type
-    if not file.filename or not file.filename.lower().endswith(".csv"):
-        raise HTTPException(status_code=400, detail="File must be a CSV")
-
-    # Read file content
-    content = await file.read()
-
-    # Validate file size (10MB max)
-    if len(content) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File too large (max 10MB)")
-
+    content = await validate_and_read_file(file, (".csv",), "File must be a CSV")
     try:
         service = IBKRImportService(db, portfolio_id, current_user.id)
-        result = service.preview_file(content)
-
-        return PreviewResultResponse(
-            total_rows=result.total_rows,
-            items=[
-                {
-                    "row_number": item.row_number,
-                    "transaction_type": item.transaction_type,
-                    "execution_date": item.execution_date,
-                    "symbol": item.symbol,
-                    "quantity": item.quantity,
-                    "price": item.price,
-                    "amount": item.amount,
-                    "currency": item.currency,
-                    "fees": item.fees,
-                    "taxes": item.taxes,
-                    "fx_rate": item.fx_rate,
-                    "notes": item.notes,
-                    "asset_exists": item.asset_exists,
-                    "isin": item.isin,
-                }
-                for item in result.items
-            ],
-            new_assets=result.new_assets,
-            errors=result.errors,
-        )
+        return build_preview_response(service.preview_file(content))
     except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Preview failed: {str(e)}")
 
 @router.post("/{portfolio_id}/import/saxo", response_model=ImportResultResponse)
 async def import_saxo_xlsx(
     portfolio_id: int,
+    current_user: CurrentUser,
+    db: DbSession,
     file: UploadFile = File(...),
-    current_user: CurrentUser = None,
-    db: DbSession = None,
 ):
     """
     Import Saxo Bank activity report XLSX.
@@ -267,42 +248,14 @@ async def import_saxo_xlsx(
     Parses trades, transfers, dividends, deposits/withdrawals, and fees.
     Creates assets automatically for unknown symbols.
     """
-    # Validate file type
-    if not file.filename or not file.filename.lower().endswith((".xlsx", ".xls")):
-        raise HTTPException(status_code=400, detail="File must be an Excel file (XLSX or XLS)")
-
-    # Read file content
-    content = await file.read()
-
-    # Validate file size (10MB max)
-    if len(content) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File too large (max 10MB)")
-
+    content = await validate_and_read_file(
+        file, (".xlsx", ".xls"), "File must be an Excel file (XLSX or XLS)"
+    )
     try:
         service = SaxoImportService(db, portfolio_id, current_user.id)
-        result = service.import_file(content)
-
-        return ImportResultResponse(
-            total_rows=result.total_rows,
-            success_count=result.success_count,
-            error_count=result.error_count,
-            skipped_count=result.skipped_count,
-            items=[
-                {
-                    "row_number": item.row_number,
-                    "status": item.status,
-                    "transaction_type": item.transaction_type,
-                    "symbol": item.symbol,
-                    "amount": item.amount,
-                    "error_message": item.error_message,
-                }
-                for item in result.items
-            ],
-            created_assets=result.created_assets,
-            created_transaction_ids=result.created_transaction_ids,
-        )
+        return build_import_response(service.import_file(content))
     except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Import failed: {str(e)}")
 
@@ -310,9 +263,9 @@ async def import_saxo_xlsx(
 @router.post("/{portfolio_id}/import/saxo/preview", response_model=PreviewResultResponse)
 async def preview_saxo_xlsx(
     portfolio_id: int,
+    current_user: CurrentUser,
+    db: DbSession,
     file: UploadFile = File(...),
-    current_user: CurrentUser = None,
-    db: DbSession = None,
 ):
     """
     Preview Saxo Bank activity report XLSX (dry run).
@@ -320,46 +273,13 @@ async def preview_saxo_xlsx(
     Parses the file and returns what would be imported without committing.
     Use this to verify the parser before actually importing.
     """
-    # Validate file type
-    if not file.filename or not file.filename.lower().endswith((".xlsx", ".xls")):
-        raise HTTPException(status_code=400, detail="File must be an Excel file (XLSX or XLS)")
-
-    # Read file content
-    content = await file.read()
-
-    # Validate file size (10MB max)
-    if len(content) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File too large (max 10MB)")
-
+    content = await validate_and_read_file(
+        file, (".xlsx", ".xls"), "File must be an Excel file (XLSX or XLS)"
+    )
     try:
         service = SaxoImportService(db, portfolio_id, current_user.id)
-        result = service.preview_file(content)
-
-        return PreviewResultResponse(
-            total_rows=result.total_rows,
-            items=[
-                {
-                    "row_number": item.row_number,
-                    "transaction_type": item.transaction_type,
-                    "execution_date": item.execution_date,
-                    "symbol": item.symbol,
-                    "quantity": item.quantity,
-                    "price": item.price,
-                    "amount": item.amount,
-                    "currency": item.currency,
-                    "fees": item.fees,
-                    "taxes": item.taxes,
-                    "fx_rate": item.fx_rate,
-                    "notes": item.notes,
-                    "asset_exists": item.asset_exists,
-                    "isin": item.isin,
-                }
-                for item in result.items
-            ],
-            new_assets=result.new_assets,
-            errors=result.errors,
-        )
+        return build_preview_response(service.preview_file(content))
     except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Preview failed: {str(e)}")

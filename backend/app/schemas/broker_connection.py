@@ -18,12 +18,6 @@ class BrokerConnectionResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class BrokerConnectionListResponse(BaseModel):
-    """Response schema for list of broker connections."""
-
-    connections: list[BrokerConnectionResponse]
-
-
 class SaxoAuthUrlResponse(BaseModel):
     """Response schema for Saxo OAuth authorization URL."""
 

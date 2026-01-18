@@ -10,6 +10,7 @@ from app.schemas.portfolio_summary import (
     DividendByGroup,
     MonthlyDividend,
     DividendSummaryResponse,
+    CostsSummaryResponse,
 )
 from app.schemas.import_schemas import (
     ImportResultResponse,
@@ -43,6 +44,7 @@ __all__ = [
     "DividendByGroup",
     "MonthlyDividend",
     "DividendSummaryResponse",
+    "CostsSummaryResponse",
     "ImportResultResponse",
     "ImportResultItemResponse",
     "PreviewResultResponse",

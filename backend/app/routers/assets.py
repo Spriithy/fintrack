@@ -10,7 +10,7 @@ router = APIRouter(prefix="/api/assets", tags=["assets"])
 @router.get("", response_model=list[AssetResponse])
 async def list_assets(
     db: DbSession,
-    _current_user: CurrentUser,  # Just to ensure authenticated
+    current_user: CurrentUser,  # Just to ensure authenticated
     asset_type: str | None = Query(None),
     search: str | None = Query(None),
 ):
@@ -32,7 +32,7 @@ async def list_assets(
 async def create_asset(
     asset_data: AssetCreate,
     db: DbSession,
-    _current_user: CurrentUser,
+    current_user: CurrentUser,
 ):
     # Check if asset with same symbol and exchange already exists
     existing = db.query(Asset).filter(
@@ -50,7 +50,7 @@ async def create_asset(
 
 
 @router.get("/{asset_id}", response_model=AssetResponse)
-async def get_asset(asset_id: int, db: DbSession, _current_user: CurrentUser):
+async def get_asset(asset_id: int, db: DbSession, current_user: CurrentUser):
     asset = db.query(Asset).filter(Asset.id == asset_id).first()
     if not asset:
         raise HTTPException(status_code=404, detail="Asset not found")
@@ -62,7 +62,7 @@ async def update_asset(
     asset_id: int,
     asset_data: AssetUpdate,
     db: DbSession,
-    _current_user: CurrentUser,
+    current_user: CurrentUser,
 ):
     asset = db.query(Asset).filter(Asset.id == asset_id).first()
     if not asset:
@@ -78,7 +78,7 @@ async def update_asset(
 
 
 @router.delete("/{asset_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_asset(asset_id: int, db: DbSession, _current_user: CurrentUser):
+async def delete_asset(asset_id: int, db: DbSession, current_user: CurrentUser):
     asset = db.query(Asset).filter(Asset.id == asset_id).first()
     if not asset:
         raise HTTPException(status_code=404, detail="Asset not found")

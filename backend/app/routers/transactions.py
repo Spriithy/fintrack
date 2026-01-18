@@ -14,7 +14,7 @@ async def list_transactions(
     current_user: CurrentUser,
     db: DbSession,
     portfolio_id: int | None = Query(None),
-    type: str | None = Query(None),
+    transaction_type: str | None = Query(None, alias="type"),
     asset_id: int | None = Query(None),
     from_date: date | None = Query(None, alias="from"),
     to_date: date | None = Query(None, alias="to"),
@@ -28,8 +28,8 @@ async def list_transactions(
 
     if portfolio_id:
         query = query.filter(Transaction.portfolio_id == portfolio_id)
-    if type:
-        query = query.filter(Transaction.type == type)
+    if transaction_type:
+        query = query.filter(Transaction.type == transaction_type)
     if asset_id:
         query = query.filter(Transaction.asset_id == asset_id)
     if from_date:

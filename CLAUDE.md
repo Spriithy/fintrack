@@ -52,15 +52,17 @@ app/
 ├── models/           # SQLAlchemy ORM models
 ├── schemas/          # Pydantic request/response schemas
 ├── routers/          # API endpoints by domain
-├── services/         # Business logic (to be added)
+├── services/         # Business logic (import services, calculators)
 └── utils/            # Security (JWT, password hashing), parsers
 ```
 
 **Patterns:**
 
 -   Routers define endpoints, call services for business logic
--   `CurrentUser` and `DbSession` are typed dependency annotations
+-   `CurrentUser` and `DbSession` are typed dependency annotations (never use `= None` defaults)
 -   All API routes prefixed with `/api`
+-   Error messages in French (UI language is French)
+-   HTTP 400 for validation/parse errors, 404 only for missing resources
 
 ### Frontend (`frontend/src/`)
 
@@ -81,9 +83,13 @@ app/
 
 ### Data Models
 
-**User** → **Portfolio** (1:N) → **Transaction** (1:N)
+**User** → **Portfolio** (1:N) → **Transaction** (1:N) → **Asset** (N:1)
 
-Transaction types: `BUY`, `SELL`, `DIVIDEND`, `DEPOSIT`, `WITHDRAWAL`, `FEE`
+**User** → **BrokerConnection** (1:N) → **PortfolioBrokerLink** (1:N) → **Portfolio**
+
+Transaction types: `BUY`, `SELL`, `DIVIDEND`, `DEPOSIT`, `WITHDRAWAL`, `FEE`, `TAX`, `INTEREST`, `TRANSFER`
+
+Supported brokers: Interactive Brokers (IBKR), Saxo Bank
 
 ## API Endpoints
 
@@ -92,13 +98,21 @@ Transaction types: `BUY`, `SELL`, `DIVIDEND`, `DEPOSIT`, `WITHDRAWAL`, `FEE`
 -   `GET /api/auth/me` - Current user info
 -   `GET|POST /api/portfolios` - List/create portfolios
 -   `GET|PUT|DELETE /api/portfolios/{id}` - Single portfolio CRUD
+-   `GET /api/portfolios/{id}/summary` - Portfolio positions and metrics
+-   `GET /api/portfolios/{id}/dividends/monthly` - Dividend breakdown
+-   `GET /api/portfolios/{id}/costs` - Fees and taxes breakdown
+-   `POST /api/portfolios/{id}/import/ibkr` - Import IBKR CSV
+-   `POST /api/portfolios/{id}/import/saxo` - Import Saxo XLSX
 -   `GET|POST /api/transactions` - List (with filters)/create transactions
 -   `POST /api/transactions/bulk` - Bulk create
+-   `GET|POST /api/assets` - List/create assets
+-   `GET|PUT|DELETE /api/assets/{id}` - Single asset CRUD
+-   `GET|POST|DELETE /api/broker-connections` - Broker connection management
 -   `GET /api/health` - Health check
 
 ## Key Libraries
 
-**Backend:** fastapi, sqlalchemy, alembic, pydantic-settings, python-jose, passlib, pandas
+**Backend:** fastapi, sqlalchemy, alembic, pydantic-settings, python-jose, passlib, pandas, openpyxl, httpx
 
 **Frontend:** @tanstack/react-query, @tanstack/react-router, @tanstack/react-table, react-aria-components, react-hook-form, zod, axios, recharts, date-fns, lucide-react
 
