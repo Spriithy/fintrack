@@ -1,7 +1,7 @@
 'use client'
 
 import { Link } from '@tanstack/react-router'
-import { TrendingUp, LayoutDashboard, Wallet, LogOut, Upload, Settings, Briefcase } from 'lucide-react'
+import { TrendingUp, LayoutDashboard, Wallet, LogOut, Upload, Settings, Briefcase, Wrench } from 'lucide-react'
 import { usePortfolios } from '@/hooks/usePortfolios'
 
 interface SidebarProps {
@@ -136,6 +136,12 @@ export function Sidebar({ currentPath, onLogout }: SidebarProps) {
         />
         <NavItem
           icon={<Settings className="w-5 h-5" />}
+          label="Parametres"
+          to="/settings"
+          isActive={currentPath.startsWith('/settings')}
+        />
+        <NavItem
+          icon={<Wrench className="w-5 h-5" />}
           label="Administration"
           to="/admin"
           isActive={currentPath === '/admin'}

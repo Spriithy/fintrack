@@ -1,3 +1,3 @@
-from app.routers import auth, portfolios, assets, transactions
+from app.routers import admin, auth, portfolios, assets, transactions, broker_connections
 
-__all__ = ["auth", "portfolios", "assets", "transactions"]
+__all__ = ["admin", "auth", "portfolios", "assets", "transactions", "broker_connections"]

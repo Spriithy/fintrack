@@ -20,3 +20,8 @@ class Portfolio(Base):
 
     user: Mapped["User"] = relationship(back_populates="portfolios")
     transactions: Mapped[list["Transaction"]] = relationship(back_populates="portfolio", cascade="all, delete-orphan")
+    broker_link: Mapped["PortfolioBrokerLink | None"] = relationship(
+        back_populates="portfolio",
+        uselist=False,
+        cascade="all, delete-orphan"
+    )

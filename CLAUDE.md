@@ -39,13 +39,6 @@ npm run build    # Production build
 npm run lint     # ESLint
 ```
 
-### Docker
-
-```bash
-docker-compose up -d                   # Run both services
-docker-compose up --build              # Rebuild and run
-```
-
 ## Architecture
 
 ### Backend (`backend/`)
@@ -111,10 +104,12 @@ Transaction types: `BUY`, `SELL`, `DIVIDEND`, `DEPOSIT`, `WITHDRAWAL`, `FEE`
 
 ## React coding rules
 
+-   Always store your plans and todos in the current folder's .claude/ subdirectory instead of ~/.claude
 -   Place the components in the file tree where they fit best. Create new directories when you see fit, but keeping them sufficiently general so as not to multiply the number of folders
 -   Always use ReactAria components where possible, respecting their best practice patterns (browse docs when you have a doubt or to have the latest info)
 -   Focus on leveraging Tanstack frameworks when applicable
 -   Don't create inline function components unless strictly necessary
 -   Always keep in mind react compiler is enabled
 -   When using an opensource library, don't hesitate to browse its docs to check usage and patterns
+-   Try to limit your usage of useEffect to the strict minimum. Effects cause re-renders which negatively impact performance and user experience
 -   Try to reuse components you've already developped as much as possible. This might require you tweaking them and updating their other usages locations

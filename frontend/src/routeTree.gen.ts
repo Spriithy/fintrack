@@ -12,11 +12,15 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedImportRouteImport } from './routes/_authenticated/import'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
 import { Route as AuthenticatedPortfoliosIndexRouteImport } from './routes/_authenticated/portfolios/index'
 import { Route as AuthenticatedPortfoliosPortfolioIdRouteImport } from './routes/_authenticated/portfolios/$portfolioId'
+import { Route as AuthenticatedSettingsBrokerSaxoCallbackRouteImport } from './routes/_authenticated/settings/broker/saxo/callback'
+import { Route as AuthenticatedSettingsBrokerConnectionIdAccountsRouteImport } from './routes/_authenticated/settings/broker/$connectionId/accounts'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -30,6 +34,11 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
 const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedImportRoute = AuthenticatedImportRouteImport.update({
@@ -47,6 +56,12 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedSettingsIndexRoute =
+  AuthenticatedSettingsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
 const AuthenticatedPortfoliosIndexRoute =
   AuthenticatedPortfoliosIndexRouteImport.update({
     id: '/portfolios/',
@@ -59,15 +74,31 @@ const AuthenticatedPortfoliosPortfolioIdRoute =
     path: '/portfolios/$portfolioId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedSettingsBrokerSaxoCallbackRoute =
+  AuthenticatedSettingsBrokerSaxoCallbackRouteImport.update({
+    id: '/broker/saxo/callback',
+    path: '/broker/saxo/callback',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
+const AuthenticatedSettingsBrokerConnectionIdAccountsRoute =
+  AuthenticatedSettingsBrokerConnectionIdAccountsRouteImport.update({
+    id: '/broker/$connectionId/accounts',
+    path: '/broker/$connectionId/accounts',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/import': typeof AuthenticatedImportRoute
+  '/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/': typeof AuthenticatedIndexRoute
   '/portfolios/$portfolioId': typeof AuthenticatedPortfoliosPortfolioIdRoute
   '/portfolios': typeof AuthenticatedPortfoliosIndexRoute
+  '/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/settings/broker/$connectionId/accounts': typeof AuthenticatedSettingsBrokerConnectionIdAccountsRoute
+  '/settings/broker/saxo/callback': typeof AuthenticatedSettingsBrokerSaxoCallbackRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -77,6 +108,9 @@ export interface FileRoutesByTo {
   '/': typeof AuthenticatedIndexRoute
   '/portfolios/$portfolioId': typeof AuthenticatedPortfoliosPortfolioIdRoute
   '/portfolios': typeof AuthenticatedPortfoliosIndexRoute
+  '/settings': typeof AuthenticatedSettingsIndexRoute
+  '/settings/broker/$connectionId/accounts': typeof AuthenticatedSettingsBrokerConnectionIdAccountsRoute
+  '/settings/broker/saxo/callback': typeof AuthenticatedSettingsBrokerSaxoCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -85,9 +119,13 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/import': typeof AuthenticatedImportRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/portfolios/$portfolioId': typeof AuthenticatedPortfoliosPortfolioIdRoute
   '/_authenticated/portfolios/': typeof AuthenticatedPortfoliosIndexRoute
+  '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/_authenticated/settings/broker/$connectionId/accounts': typeof AuthenticatedSettingsBrokerConnectionIdAccountsRoute
+  '/_authenticated/settings/broker/saxo/callback': typeof AuthenticatedSettingsBrokerSaxoCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -96,9 +134,13 @@ export interface FileRouteTypes {
     | '/admin'
     | '/dashboard'
     | '/import'
+    | '/settings'
     | '/'
     | '/portfolios/$portfolioId'
     | '/portfolios'
+    | '/settings/'
+    | '/settings/broker/$connectionId/accounts'
+    | '/settings/broker/saxo/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -108,6 +150,9 @@ export interface FileRouteTypes {
     | '/'
     | '/portfolios/$portfolioId'
     | '/portfolios'
+    | '/settings'
+    | '/settings/broker/$connectionId/accounts'
+    | '/settings/broker/saxo/callback'
   id:
     | '__root__'
     | '/_authenticated'
@@ -115,9 +160,13 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/dashboard'
     | '/_authenticated/import'
+    | '/_authenticated/settings'
     | '/_authenticated/'
     | '/_authenticated/portfolios/$portfolioId'
     | '/_authenticated/portfolios/'
+    | '/_authenticated/settings/'
+    | '/_authenticated/settings/broker/$connectionId/accounts'
+    | '/_authenticated/settings/broker/saxo/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -148,6 +197,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/import': {
       id: '/_authenticated/import'
       path: '/import'
@@ -169,6 +225,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/settings/': {
+      id: '/_authenticated/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof AuthenticatedSettingsIndexRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
     '/_authenticated/portfolios/': {
       id: '/_authenticated/portfolios/'
       path: '/portfolios'
@@ -183,13 +246,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPortfoliosPortfolioIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/settings/broker/saxo/callback': {
+      id: '/_authenticated/settings/broker/saxo/callback'
+      path: '/broker/saxo/callback'
+      fullPath: '/settings/broker/saxo/callback'
+      preLoaderRoute: typeof AuthenticatedSettingsBrokerSaxoCallbackRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
+    '/_authenticated/settings/broker/$connectionId/accounts': {
+      id: '/_authenticated/settings/broker/$connectionId/accounts'
+      path: '/broker/$connectionId/accounts'
+      fullPath: '/settings/broker/$connectionId/accounts'
+      preLoaderRoute: typeof AuthenticatedSettingsBrokerConnectionIdAccountsRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
   }
 }
+
+interface AuthenticatedSettingsRouteChildren {
+  AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
+  AuthenticatedSettingsBrokerConnectionIdAccountsRoute: typeof AuthenticatedSettingsBrokerConnectionIdAccountsRoute
+  AuthenticatedSettingsBrokerSaxoCallbackRoute: typeof AuthenticatedSettingsBrokerSaxoCallbackRoute
+}
+
+const AuthenticatedSettingsRouteChildren: AuthenticatedSettingsRouteChildren = {
+  AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
+  AuthenticatedSettingsBrokerConnectionIdAccountsRoute:
+    AuthenticatedSettingsBrokerConnectionIdAccountsRoute,
+  AuthenticatedSettingsBrokerSaxoCallbackRoute:
+    AuthenticatedSettingsBrokerSaxoCallbackRoute,
+}
+
+const AuthenticatedSettingsRouteWithChildren =
+  AuthenticatedSettingsRoute._addFileChildren(
+    AuthenticatedSettingsRouteChildren,
+  )
 
 interface AuthenticatedRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedImportRoute: typeof AuthenticatedImportRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRouteWithChildren
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedPortfoliosPortfolioIdRoute: typeof AuthenticatedPortfoliosPortfolioIdRoute
   AuthenticatedPortfoliosIndexRoute: typeof AuthenticatedPortfoliosIndexRoute
@@ -199,6 +296,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedImportRoute: AuthenticatedImportRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRouteWithChildren,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedPortfoliosPortfolioIdRoute:
     AuthenticatedPortfoliosPortfolioIdRoute,

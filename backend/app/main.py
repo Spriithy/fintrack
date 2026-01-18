@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import admin, auth, portfolios, assets, transactions
+from app.routers import admin, auth, portfolios, assets, transactions, broker_connections
 
 settings = get_settings()
 
@@ -25,6 +25,7 @@ app.include_router(auth.router)
 app.include_router(portfolios.router)
 app.include_router(assets.router)
 app.include_router(transactions.router)
+app.include_router(broker_connections.router)
 
 
 @app.get("/api/health")
