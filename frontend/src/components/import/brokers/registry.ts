@@ -1,6 +1,8 @@
 import { Building2 } from 'lucide-react'
 import type { BrokerConfig } from './types'
 
+export type { BrokerConfig }
+
 export const BROKERS: BrokerConfig[] = [
   {
     id: 'ibkr',

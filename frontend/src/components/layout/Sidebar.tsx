@@ -1,93 +1,12 @@
 'use client'
 
-import { Link } from '@tanstack/react-router'
-import { TrendingUp, LayoutDashboard, Wallet, LogOut, Upload, Settings, Briefcase, Wrench } from 'lucide-react'
-import { usePortfolios } from '@/hooks/usePortfolios'
+import { Button } from 'react-aria-components'
+import { TrendingUp, LayoutDashboard, LogOut, Upload, Settings, Wrench } from 'lucide-react'
+import { NavItem, PortfolioNav } from './navigation'
 
 interface SidebarProps {
   currentPath: string
   onLogout: () => void
-}
-
-interface NavItemProps {
-  icon: React.ReactNode
-  label: string
-  to: string
-  isActive: boolean
-}
-
-function NavItem({ icon, label, to, isActive }: NavItemProps) {
-  return (
-    <Link
-      to={to}
-      className={`
-        w-full flex items-center gap-3 px-4 py-3 text-sm font-medium
-        border-l-3 transition-all duration-150
-        ${isActive
-          ? 'text-primary bg-primary-muted border-primary'
-          : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-muted'
-        }
-      `}
-    >
-      {icon}
-      {label}
-    </Link>
-  )
-}
-
-interface PortfolioNavProps {
-  currentPath: string
-}
-
-function PortfolioNav({ currentPath }: PortfolioNavProps) {
-  const { data: portfolios, isLoading } = usePortfolios()
-  const isActive = currentPath.startsWith('/portfolios')
-
-  return (
-    <div>
-      <Link
-        to="/portfolios"
-        className={`
-          w-full flex items-center gap-3 px-4 py-3 text-sm font-medium
-          border-l-3 transition-all duration-150
-          ${isActive
-            ? 'text-primary bg-primary-muted border-primary'
-            : 'text-muted-foreground border-transparent hover:text-foreground hover:bg-muted'
-          }
-        `}
-      >
-        <Wallet className="w-5 h-5" />
-        Portefeuilles
-      </Link>
-
-      <div className="ml-4 border-l border-border">
-        {isLoading ? (
-          <div className="pl-6 pr-4 py-2 text-xs text-muted-foreground">
-            Chargement...
-          </div>
-        ) : (
-          portfolios?.map((portfolio) => (
-            <Link
-              key={portfolio.id}
-              to="/portfolios/$portfolioId"
-              params={{ portfolioId: String(portfolio.id) }}
-              className={`
-                flex items-center gap-2 pl-6 pr-4 py-2 text-sm
-                transition-colors duration-150
-                ${currentPath === `/portfolios/${portfolio.id}`
-                  ? 'text-primary font-medium'
-                  : 'text-muted-foreground hover:text-foreground'
-                }
-              `}
-            >
-              <Briefcase className="w-3.5 h-3.5 flex-shrink-0" />
-              <span className="truncate">{portfolio.name}</span>
-            </Link>
-          ))
-        )}
-      </div>
-    </div>
-  )
 }
 
 export function Sidebar({ currentPath, onLogout }: SidebarProps) {
@@ -150,13 +69,13 @@ export function Sidebar({ currentPath, onLogout }: SidebarProps) {
 
       {/* User Section */}
       <div className="border-t border-border p-4">
-        <button
-          onClick={onLogout}
-          className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-muted-foreground hover:text-negative hover:bg-negative/10 rounded-lg transition-colors"
+        <Button
+          onPress={onLogout}
+          className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-muted-foreground hover:text-negative hover:bg-negative/10 rounded-lg transition-colors outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-primary/50"
         >
           <LogOut className="w-4 h-4" />
           Deconnexion
-        </button>
+        </Button>
       </div>
     </aside>
   )

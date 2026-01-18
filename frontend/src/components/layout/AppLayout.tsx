@@ -1,19 +1,17 @@
 import type { ReactNode } from 'react'
-import { Sidebar, type PageType } from './Sidebar'
+import { Sidebar } from './Sidebar'
 
 interface AppLayoutProps {
   children: ReactNode
-  currentPage: PageType
-  onNavigate: (page: PageType) => void
+  currentPath: string
   onLogout: () => void
 }
 
-export function AppLayout({ children, currentPage, onNavigate, onLogout }: AppLayoutProps) {
+export function AppLayout({ children, currentPath, onLogout }: AppLayoutProps) {
   return (
     <div className="min-h-screen bg-background">
       <Sidebar
-        currentPage={currentPage}
-        onNavigate={onNavigate}
+        currentPath={currentPath}
         onLogout={onLogout}
       />
       <main className="ml-60 min-h-screen">

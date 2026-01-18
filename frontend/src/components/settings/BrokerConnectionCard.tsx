@@ -25,7 +25,7 @@ export function BrokerConnectionCard({
   const [syncingPortfolioId, setSyncingPortfolioId] = useState<number | null>(null)
 
   const handleManageAccounts = () => {
-    navigate({
+    void navigate({
       to: '/settings/broker/$connectionId/accounts',
       params: { connectionId: String(connection.id) },
     })
@@ -68,7 +68,7 @@ export function BrokerConnectionCard({
             )}
           </div>
           <p className="text-sm text-muted-foreground truncate">
-            {connection.display_name || 'Compte connecte'}
+            {connection.display_name ?? 'Compte connecte'}
           </p>
           {hasLinkedPortfolios && (
             <p className="text-xs text-muted-foreground mt-1">

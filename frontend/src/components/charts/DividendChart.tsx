@@ -204,24 +204,27 @@ export function DividendChart({ data, currency, options, onOptionsChange }: Divi
             wrapperStyle={{ paddingTop: '16px' }}
             content={({ payload }) => (
               <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 pt-4">
-                {payload?.map((entry, index) => (
-                  <button
-                    key={entry.value}
-                    type="button"
-                    onClick={() => toggleSeries(entry.value as string)}
-                    className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                    style={{
-                      opacity: hiddenSeries.has(entry.value as string) ? 0.4 : 1,
-                      textDecoration: hiddenSeries.has(entry.value as string) ? 'line-through' : 'none',
-                    }}
-                  >
-                    <span
-                      className="w-3 h-3 rounded-sm"
-                      style={{ backgroundColor: ASSET_COLORS[index % ASSET_COLORS.length] }}
-                    />
-                    {entry.value}
-                  </button>
-                ))}
+                {payload?.filter((entry): entry is typeof entry & { value: string } => entry.value != null).map((entry, index) => {
+                  const value = entry.value
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => toggleSeries(value)}
+                      className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                      style={{
+                        opacity: hiddenSeries.has(value) ? 0.4 : 1,
+                        textDecoration: hiddenSeries.has(value) ? 'line-through' : 'none',
+                      }}
+                    >
+                      <span
+                        className="w-3 h-3 rounded-sm"
+                        style={{ backgroundColor: ASSET_COLORS[index % ASSET_COLORS.length] }}
+                      />
+                      {value}
+                    </button>
+                  )
+                })}
               </div>
             )}
           />

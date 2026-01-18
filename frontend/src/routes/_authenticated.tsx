@@ -8,6 +8,7 @@ export const Route = createFileRoute('/_authenticated')({
     if (typeof window !== 'undefined') {
       const token = localStorage.getItem('access_token')
       if (!token) {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error
         throw redirect({ to: '/login' })
       }
     }
@@ -21,7 +22,7 @@ function AuthenticatedLayout() {
 
   const handleLogout = () => {
     localStorage.removeItem('access_token')
-    navigate({ to: '/login' })
+    void navigate({ to: '/login' })
   }
 
   // Determine current page from URL path

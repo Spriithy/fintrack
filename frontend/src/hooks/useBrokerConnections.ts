@@ -54,7 +54,7 @@ export function useSaxoCallback() {
       return data
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['broker-connections'] })
+      void queryClient.invalidateQueries({ queryKey: ['broker-connections'] })
     },
   })
 }
@@ -67,7 +67,7 @@ export function useDeleteBrokerConnection() {
       await api.delete(`/broker-connections/${connectionId}`)
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['broker-connections'] })
+      void queryClient.invalidateQueries({ queryKey: ['broker-connections'] })
     },
   })
 }
@@ -98,8 +98,8 @@ export function useLinkPortfolio() {
       return data
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['broker-connections'] })
-      queryClient.invalidateQueries({ queryKey: ['portfolios'] })
+      void queryClient.invalidateQueries({ queryKey: ['broker-connections'] })
+      void queryClient.invalidateQueries({ queryKey: ['portfolios'] })
     },
   })
 }
@@ -118,8 +118,8 @@ export function useUnlinkPortfolio() {
       await api.delete(`/broker-connections/${connectionId}/link-portfolio/${portfolioId}`)
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['broker-connections'] })
-      queryClient.invalidateQueries({ queryKey: ['portfolios'] })
+      void queryClient.invalidateQueries({ queryKey: ['broker-connections'] })
+      void queryClient.invalidateQueries({ queryKey: ['portfolios'] })
     },
   })
 }
@@ -168,8 +168,8 @@ export function useImportBrokerAccounts() {
       return data
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['broker-connections'] })
-      queryClient.invalidateQueries({ queryKey: ['portfolios'] })
+      void queryClient.invalidateQueries({ queryKey: ['broker-connections'] })
+      void queryClient.invalidateQueries({ queryKey: ['portfolios'] })
     },
   })
 }
@@ -191,9 +191,9 @@ export function useSyncPortfolio() {
       return data
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['broker-connections'] })
-      queryClient.invalidateQueries({ queryKey: ['portfolios'] })
-      queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      void queryClient.invalidateQueries({ queryKey: ['broker-connections'] })
+      void queryClient.invalidateQueries({ queryKey: ['portfolios'] })
+      void queryClient.invalidateQueries({ queryKey: ['transactions'] })
     },
   })
 }

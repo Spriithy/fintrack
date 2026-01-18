@@ -14,6 +14,7 @@ import {
 import { Coins } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
 import { ChartCard } from './ChartCard'
+import { DividendTooltip } from './tooltips'
 import type { MonthlyDividendByPortfolio } from '@/hooks/useDashboard'
 
 const PORTFOLIO_COLORS = [
@@ -40,49 +41,6 @@ interface ChartDataPoint {
   monthLabel: string
   total: number
   [key: string]: string | number
-}
-
-interface CustomTooltipProps {
-  active?: boolean
-  payload?: Array<{
-    dataKey: string
-    value: number
-    fill: string
-    name: string
-  }>
-  label?: string
-  currency: string
-}
-
-function CustomTooltip({ active, payload, label, currency }: CustomTooltipProps) {
-  if (!active || !payload || !payload.length) return null
-
-  const total = payload.reduce((sum, entry) => sum + (Number(entry.value) || 0), 0)
-
-  return (
-    <div className="bg-surface-elevated border border-border rounded-lg p-3 shadow-md min-w-[160px]">
-      <p className="font-medium text-foreground text-sm mb-2">{label}</p>
-      <div className="space-y-1">
-        {payload.map((entry) => (
-          <div key={entry.dataKey} className="flex items-center justify-between gap-4 text-sm">
-            <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: entry.fill }} />
-              <span className="text-muted-foreground text-xs">{entry.name}</span>
-            </div>
-            <span className="text-foreground tabular-nums">
-              {formatCurrency(entry.value, currency)}
-            </span>
-          </div>
-        ))}
-        <div className="flex items-center justify-between gap-4 text-sm pt-1 mt-1 border-t border-border">
-          <span className="text-muted-foreground font-medium">Total</span>
-          <span className="text-positive font-semibold tabular-nums">
-            {formatCurrency(total, currency)}
-          </span>
-        </div>
-      </div>
-    </div>
-  )
 }
 
 export function DividendOverviewChart({
@@ -191,7 +149,7 @@ export function DividendOverviewChart({
             width={50}
           />
           <Tooltip
-            content={<CustomTooltip currency={currency} />}
+            content={<DividendTooltip currency={currency} />}
             cursor={{ fill: 'var(--color-border)', opacity: 0.3 }}
           />
           <Legend

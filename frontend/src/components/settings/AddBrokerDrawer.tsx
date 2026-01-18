@@ -1,4 +1,12 @@
 import { useState } from 'react'
+import {
+  Button,
+  Form,
+  TextField,
+  Label,
+  Input,
+  Text,
+} from 'react-aria-components'
 import { Building2, ExternalLink, Loader2, ArrowLeft, Eye, EyeOff } from 'lucide-react'
 import { Drawer } from '@/components/ui/Drawer'
 import { useSaxoInit } from '@/hooks/useBrokerConnections'
@@ -85,7 +93,7 @@ export function AddBrokerDrawer({ isOpen, onClose }: AddBrokerDrawerProps) {
       window.location.href = result.auth_url
     } catch (err) {
       const axiosError = err as { response?: { data?: { detail?: string } } }
-      const errorMessage = axiosError.response?.data?.detail || 'Erreur lors de l\'initialisation de la connexion'
+      const errorMessage = axiosError.response?.data?.detail ?? 'Erreur lors de l\'initialisation de la connexion'
       setError(errorMessage)
     }
   }
@@ -107,25 +115,18 @@ export function AddBrokerDrawer({ isOpen, onClose }: AddBrokerDrawerProps) {
 
           <div className="space-y-3">
             {AVAILABLE_BROKERS.map((broker) => (
-              <button
+              <Button
                 key={broker.id}
-                onClick={() => broker.available && handleSelectBroker(broker.id)}
-                disabled={!broker.available}
-                className={`
-                  w-full flex items-start gap-4 p-4 border rounded-xl text-left transition-all
-                  ${
-                    broker.available
-                      ? 'border-border hover:border-primary/50 hover:bg-muted/30 cursor-pointer'
-                      : 'border-border/50 opacity-50 cursor-not-allowed'
-                  }
-                `}
+                onPress={() => broker.available && handleSelectBroker(broker.id)}
+                isDisabled={!broker.available}
+                className="w-full flex items-start gap-4 p-4 border rounded-xl text-left transition-all border-border hover:border-primary/50 hover:bg-muted/30 data-[disabled]:border-border/50 data-[disabled]:opacity-50 data-[disabled]:cursor-not-allowed outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-primary/50"
               >
                 <div className="w-12 h-12 rounded-lg bg-primary-muted flex items-center justify-center flex-shrink-0">
                   <Building2 className="w-5 h-5 text-primary" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="font-medium text-foreground">{broker.name}</h3>
+                    <span className="font-medium text-foreground">{broker.name}</span>
                     {broker.available && (
                       <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
                     )}
@@ -134,7 +135,7 @@ export function AddBrokerDrawer({ isOpen, onClose }: AddBrokerDrawerProps) {
                     {broker.description}
                   </p>
                 </div>
-              </button>
+              </Button>
             ))}
           </div>
 
@@ -149,15 +150,20 @@ export function AddBrokerDrawer({ isOpen, onClose }: AddBrokerDrawerProps) {
       )}
 
       {step === 'credentials' && selectedBroker === 'saxo' && (
-        <form onSubmit={handleSubmitCredentials} className="p-6 space-y-6">
-          <button
-            type="button"
-            onClick={handleBack}
-            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        <Form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void handleSubmitCredentials(e)
+          }}
+          className="p-6 space-y-6"
+        >
+          <Button
+            onPress={handleBack}
+            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-primary/50 rounded"
           >
             <ArrowLeft className="w-4 h-4" />
             Retour
-          </button>
+          </Button>
 
           <div>
             <h3 className="font-medium text-foreground mb-2">Identifiants Saxo OpenAPI</h3>
@@ -182,56 +188,51 @@ export function AddBrokerDrawer({ isOpen, onClose }: AddBrokerDrawerProps) {
           )}
 
           <div className="space-y-4">
-            <div>
-              <label htmlFor="appKey" className="block text-sm font-medium text-foreground mb-1.5">
+            <TextField className="space-y-1.5">
+              <Label className="text-sm font-medium text-foreground">
                 App Key (Client ID)
-              </label>
-              <input
-                id="appKey"
-                type="text"
+              </Label>
+              <Input
                 value={appKey}
                 onChange={(e) => setAppKey(e.target.value)}
                 placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                className="w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
                 autoComplete="off"
+                className="w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
               />
-            </div>
+            </TextField>
 
-            <div>
-              <label htmlFor="appSecret" className="block text-sm font-medium text-foreground mb-1.5">
+            <TextField className="space-y-1.5">
+              <Label className="text-sm font-medium text-foreground">
                 App Secret (Client Secret)
-              </label>
+              </Label>
               <div className="relative">
-                <input
-                  id="appSecret"
+                <Input
                   type={showSecret ? 'text' : 'password'}
                   value={appSecret}
                   onChange={(e) => setAppSecret(e.target.value)}
                   placeholder="••••••••••••••••••••••••••••••••"
-                  className="w-full px-3 py-2 pr-10 bg-background border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
                   autoComplete="off"
+                  className="w-full px-3 py-2 pr-10 bg-background border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowSecret(!showSecret)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
+                <Button
+                  onPress={() => setShowSecret(!showSecret)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-primary/50 rounded"
+                  aria-label={showSecret ? 'Masquer le secret' : 'Afficher le secret'}
                 >
                   {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+                </Button>
               </div>
-            </div>
+              <Text slot="description" className="text-xs text-muted-foreground">
+                Vos identifiants sont chiffres et stockes de maniere securisee.
+              </Text>
+            </TextField>
           </div>
 
-          <div className="pt-4 border-t border-border space-y-4">
-            <p className="text-xs text-muted-foreground">
-              Vos identifiants sont chiffres et stockes de maniere securisee.
-              Ils ne seront utilises que pour acceder a votre compte Saxo Bank.
-            </p>
-
-            <button
+          <div className="pt-4 border-t border-border">
+            <Button
               type="submit"
-              disabled={saxoInit.isPending || !appKey.trim() || !appSecret.trim()}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary-hover transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              isDisabled={saxoInit.isPending || !appKey.trim() || !appSecret.trim()}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary-hover transition-colors font-medium data-[disabled]:opacity-50 data-[disabled]:cursor-not-allowed outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-primary/50 data-[focus-visible]:ring-offset-2"
             >
               {saxoInit.isPending ? (
                 <>
@@ -244,9 +245,9 @@ export function AddBrokerDrawer({ isOpen, onClose }: AddBrokerDrawerProps) {
                   <ExternalLink className="w-4 h-4" />
                 </>
               )}
-            </button>
+            </Button>
           </div>
-        </form>
+        </Form>
       )}
     </Drawer>
   )

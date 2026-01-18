@@ -12,7 +12,7 @@ function PortfolioDetailRoute() {
   const navigate = useNavigate()
 
   const handleBack = () => {
-    navigate({ to: '/portfolios' })
+    void navigate({ to: '/portfolios' })
   }
 
   return (

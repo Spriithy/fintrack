@@ -29,19 +29,19 @@ export function AdminPage() {
   const { data: stats, isLoading, refetch } = useQuery<DatabaseStats>({
     queryKey: ['admin', 'stats'],
     queryFn: async () => {
-      const response = await api.get('/admin/stats')
+      const response = await api.get<DatabaseStats>('/admin/stats')
       return response.data
     },
   })
 
   const cleanupMutation = useMutation<CleanupResult>({
     mutationFn: async () => {
-      const response = await api.delete('/admin/cleanup')
+      const response = await api.delete<CleanupResult>('/admin/cleanup')
       return response.data
     },
     onSuccess: (data) => {
       // Invalidate all queries to refresh data
-      queryClient.invalidateQueries()
+      void queryClient.invalidateQueries()
       setShowConfirm(false)
       setConfirmText('')
       alert(
@@ -53,7 +53,7 @@ export function AdminPage() {
       )
     },
     onError: (error) => {
-      alert('Erreur lors du nettoyage: ' + (error as Error).message)
+      alert('Erreur lors du nettoyage: ' + (error).message)
     },
   })
 

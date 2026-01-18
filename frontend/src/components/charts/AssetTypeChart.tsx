@@ -11,6 +11,7 @@ import {
 import { Layers } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
 import { ChartCard } from './ChartCard'
+import { AssetTypeTooltip } from './tooltips'
 import type { AssetTypeAllocation } from '@/hooks/useDashboard'
 
 const ASSET_TYPE_COLORS: Record<string, string> = {
@@ -28,45 +29,6 @@ interface AssetTypeChartProps {
   totalValue: number
   currency?: string
   isLoading?: boolean
-}
-
-interface CustomTooltipProps {
-  active?: boolean
-  payload?: Array<{
-    payload: AssetTypeAllocation & { fill: string }
-  }>
-  currency: string
-}
-
-function CustomTooltip({ active, payload, currency }: CustomTooltipProps) {
-  if (!active || !payload || !payload.length) return null
-
-  const data = payload[0].payload
-  return (
-    <div className="bg-surface-elevated border border-border rounded-lg p-3 shadow-md">
-      <p className="font-medium text-foreground text-sm">{data.label}</p>
-      <div className="mt-2 space-y-1">
-        <p className="text-sm tabular-nums">
-          <span className="text-muted-foreground">Valeur: </span>
-          <span className="text-foreground font-medium">
-            {formatCurrency(data.value, currency)}
-          </span>
-        </p>
-        <p className="text-sm tabular-nums">
-          <span className="text-muted-foreground">Part: </span>
-          <span className="text-foreground font-medium">
-            {data.percent.toFixed(1)}%
-          </span>
-        </p>
-        <p className="text-sm tabular-nums">
-          <span className="text-muted-foreground">Positions: </span>
-          <span className="text-foreground font-medium">
-            {data.count}
-          </span>
-        </p>
-      </div>
-    </div>
-  )
 }
 
 export function AssetTypeChart({
@@ -130,14 +92,14 @@ export function AssetTypeChart({
               <Cell key={`cell-${index}`} fill={entry.fill} stroke="var(--color-background)" strokeWidth={2} />
             ))}
           </Pie>
-          <Tooltip content={<CustomTooltip currency={currency} />} />
+          <Tooltip content={<AssetTypeTooltip currency={currency} />} />
           <Legend
             layout="vertical"
             align="right"
             verticalAlign="middle"
             iconType="circle"
             iconSize={8}
-            formatter={(value, entry) => {
+            formatter={(value) => {
               const item = chartData.find((d) => d.label === value)
               return (
                 <span className="text-xs text-muted-foreground">

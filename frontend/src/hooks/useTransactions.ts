@@ -47,10 +47,10 @@ export function useCreateTransaction() {
       return data
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      void queryClient.invalidateQueries({ queryKey: ['transactions'] })
       // Invalidate portfolio summary and dividends
-      queryClient.invalidateQueries({ queryKey: ['portfolios', variables.portfolio_id, 'summary'] })
-      queryClient.invalidateQueries({ queryKey: ['portfolios', variables.portfolio_id, 'dividends'] })
+      void queryClient.invalidateQueries({ queryKey: ['portfolios', variables.portfolio_id, 'summary'] })
+      void queryClient.invalidateQueries({ queryKey: ['portfolios', variables.portfolio_id, 'dividends'] })
     },
   })
 }
@@ -64,10 +64,10 @@ export function useUpdateTransaction() {
       return data
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      void queryClient.invalidateQueries({ queryKey: ['transactions'] })
       // Invalidate portfolio summary and dividends
-      queryClient.invalidateQueries({ queryKey: ['portfolios', data.portfolio_id, 'summary'] })
-      queryClient.invalidateQueries({ queryKey: ['portfolios', data.portfolio_id, 'dividends'] })
+      void queryClient.invalidateQueries({ queryKey: ['portfolios', data.portfolio_id, 'summary'] })
+      void queryClient.invalidateQueries({ queryKey: ['portfolios', data.portfolio_id, 'dividends'] })
     },
   })
 }
@@ -81,10 +81,10 @@ export function useDeleteTransaction() {
       return portfolioId
     },
     onSuccess: (portfolioId) => {
-      queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      void queryClient.invalidateQueries({ queryKey: ['transactions'] })
       // Invalidate portfolio summary and dividends
-      queryClient.invalidateQueries({ queryKey: ['portfolios', portfolioId, 'summary'] })
-      queryClient.invalidateQueries({ queryKey: ['portfolios', portfolioId, 'dividends'] })
+      void queryClient.invalidateQueries({ queryKey: ['portfolios', portfolioId, 'summary'] })
+      void queryClient.invalidateQueries({ queryKey: ['portfolios', portfolioId, 'dividends'] })
     },
   })
 }
@@ -98,12 +98,12 @@ export function useBulkCreateTransactions() {
       return data
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      void queryClient.invalidateQueries({ queryKey: ['transactions'] })
       // Invalidate portfolio summaries for all affected portfolios
       const portfolioIds = [...new Set(data.map(t => t.portfolio_id))]
       portfolioIds.forEach(portfolioId => {
-        queryClient.invalidateQueries({ queryKey: ['portfolios', portfolioId, 'summary'] })
-        queryClient.invalidateQueries({ queryKey: ['portfolios', portfolioId, 'dividends'] })
+        void queryClient.invalidateQueries({ queryKey: ['portfolios', portfolioId, 'summary'] })
+        void queryClient.invalidateQueries({ queryKey: ['portfolios', portfolioId, 'dividends'] })
       })
     },
   })

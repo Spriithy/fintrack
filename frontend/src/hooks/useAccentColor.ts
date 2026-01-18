@@ -17,7 +17,7 @@ function hexToRgba(hex: string, alpha: number): string {
 }
 
 function applyAccentColor(colorValue: string) {
-  const color = ACCENT_COLORS.find(c => c.value === colorValue) || ACCENT_COLORS[0]
+  const color = ACCENT_COLORS.find(c => c.value === colorValue) ?? ACCENT_COLORS[0]
   document.documentElement.style.setProperty('--color-primary', color.value)
   document.documentElement.style.setProperty('--color-primary-hover', color.hover)
   document.documentElement.style.setProperty('--color-primary-muted', hexToRgba(color.value, 0.15))
@@ -25,7 +25,7 @@ function applyAccentColor(colorValue: string) {
 
 export function useAccentColor() {
   const [selectedColor, setSelectedColor] = useState(() => {
-    return localStorage.getItem('accent-color') || ACCENT_COLORS[0].value
+    return localStorage.getItem('accent-color') ?? ACCENT_COLORS[0].value
   })
 
   useEffect(() => {
@@ -38,6 +38,6 @@ export function useAccentColor() {
 
 // Initialize accent color on app load (call once in main layout)
 export function initAccentColor() {
-  const savedColor = localStorage.getItem('accent-color') || ACCENT_COLORS[0].value
+  const savedColor = localStorage.getItem('accent-color') ?? ACCENT_COLORS[0].value
   applyAccentColor(savedColor)
 }

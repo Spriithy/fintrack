@@ -30,7 +30,7 @@ export function useLogin() {
     },
     onSuccess: (data) => {
       localStorage.setItem('access_token', data.access_token)
-      queryClient.invalidateQueries({ queryKey: ['currentUser'] })
+      void queryClient.invalidateQueries({ queryKey: ['currentUser'] })
     },
   })
 }

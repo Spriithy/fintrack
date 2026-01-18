@@ -20,7 +20,7 @@ export function PortfolioOverview({ portfolioId, currency, hideSummaryCards = fa
   })
   const [costsPeriod, setCostsPeriod] = useState<CostsPeriod>('all_time')
   const { data: summary, isLoading: summaryLoading, error: summaryError } = usePortfolioSummary(portfolioId)
-  const { data: dividends, isLoading: dividendsLoading } = useMonthlyDividends(portfolioId, dividendOptions)
+  const { data: dividends } = useMonthlyDividends(portfolioId, dividendOptions)
   const { data: costs, isLoading: costsLoading } = usePortfolioCosts(portfolioId, costsPeriod)
 
   if (summaryLoading) {
@@ -28,7 +28,7 @@ export function PortfolioOverview({ portfolioId, currency, hideSummaryCards = fa
       <div className="space-y-6 animate-pulse">
         {/* Loading skeleton for cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-          {[...Array(4)].map((_, i) => (
+          {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="bg-surface border border-border rounded-xl p-5 h-32">
               <div className="h-3 w-20 bg-muted rounded mb-4" />
               <div className="h-8 w-32 bg-muted rounded" />
@@ -39,7 +39,7 @@ export function PortfolioOverview({ portfolioId, currency, hideSummaryCards = fa
         <div className="bg-surface border border-border rounded-xl p-6 h-64">
           <div className="h-4 w-40 bg-muted rounded mb-4" />
           <div className="space-y-3">
-            {[...Array(3)].map((_, i) => (
+            {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="h-12 bg-muted rounded" />
             ))}
           </div>

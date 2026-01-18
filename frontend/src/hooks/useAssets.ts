@@ -41,7 +41,7 @@ export function useCreateAsset() {
       return data
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['assets'] })
+      void queryClient.invalidateQueries({ queryKey: ['assets'] })
     },
   })
 }
@@ -55,7 +55,7 @@ export function useUpdateAsset() {
       return data
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['assets'] })
+      void queryClient.invalidateQueries({ queryKey: ['assets'] })
     },
   })
 }
@@ -68,7 +68,7 @@ export function useDeleteAsset() {
       await api.delete(`/assets/${id}`)
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['assets'] })
+      void queryClient.invalidateQueries({ queryKey: ['assets'] })
     },
   })
 }

@@ -114,14 +114,26 @@ export function DataTable<TData>({
                 {headerGroup.headers.map((header) => {
                   const canSort = header.column.getCanSort() && sortable
                   const isSorted = header.column.getIsSorted()
+                  const ariaSort = isSorted === 'asc' ? 'ascending' : isSorted === 'desc' ? 'descending' : undefined
+
+                  const handleKeyDown = (e: React.KeyboardEvent) => {
+                    if (canSort && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault()
+                      header.column.toggleSorting()
+                    }
+                  }
 
                   return (
                     <th
                       key={header.id}
                       className={`${styles.header} text-left font-semibold text-[11px] uppercase tracking-wider ${
-                        canSort ? 'cursor-pointer select-none hover:text-foreground transition-colors' : ''
+                        canSort ? 'cursor-pointer select-none hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary/50' : ''
                       }`}
                       onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
+                      onKeyDown={canSort ? handleKeyDown : undefined}
+                      tabIndex={canSort ? 0 : undefined}
+                      role={canSort ? 'button' : undefined}
+                      aria-sort={canSort ? ariaSort : undefined}
                       style={{ width: header.column.getSize() !== 150 ? header.column.getSize() : undefined }}
                     >
                       <div className="flex items-center gap-1.5">
@@ -129,7 +141,7 @@ export function DataTable<TData>({
                           ? null
                           : flexRender(header.column.columnDef.header, header.getContext())}
                         {canSort && (
-                          <span className="text-muted-foreground">
+                          <span className="text-muted-foreground" aria-hidden="true">
                             {isSorted === 'asc' ? (
                               <ChevronUp className="w-3.5 h-3.5" />
                             ) : isSorted === 'desc' ? (

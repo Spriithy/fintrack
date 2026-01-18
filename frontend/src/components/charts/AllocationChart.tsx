@@ -11,6 +11,7 @@ import {
 import { PieChartIcon } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
 import { ChartCard } from './ChartCard'
+import { AllocationTooltip } from './tooltips'
 import type { AllocationItem } from '@/hooks/useDashboard'
 
 // Color palette for allocations
@@ -34,40 +35,6 @@ interface AllocationChartProps {
   totalValue: number
   currency?: string
   isLoading?: boolean
-}
-
-interface CustomTooltipProps {
-  active?: boolean
-  payload?: Array<{
-    payload: AllocationItem & { fill: string }
-  }>
-  currency: string
-}
-
-function CustomTooltip({ active, payload, currency }: CustomTooltipProps) {
-  if (!active || !payload || !payload.length) return null
-
-  const data = payload[0].payload
-  return (
-    <div className="bg-surface-elevated border border-border rounded-lg p-3 shadow-md">
-      <p className="font-medium text-foreground text-sm">{data.name}</p>
-      <p className="text-xs text-muted-foreground">{data.symbol}</p>
-      <div className="mt-2 space-y-1">
-        <p className="text-sm tabular-nums">
-          <span className="text-muted-foreground">Valeur: </span>
-          <span className="text-foreground font-medium">
-            {formatCurrency(data.value, currency)}
-          </span>
-        </p>
-        <p className="text-sm tabular-nums">
-          <span className="text-muted-foreground">Part: </span>
-          <span className="text-foreground font-medium">
-            {data.percent.toFixed(1)}%
-          </span>
-        </p>
-      </div>
-    </div>
-  )
 }
 
 export function AllocationChart({
@@ -131,7 +98,7 @@ export function AllocationChart({
               <Cell key={`cell-${index}`} fill={entry.fill} stroke="var(--color-background)" strokeWidth={2} />
             ))}
           </Pie>
-          <Tooltip content={<CustomTooltip currency={currency} />} />
+          <Tooltip content={<AllocationTooltip currency={currency} />} />
           <Legend
             layout="vertical"
             align="right"

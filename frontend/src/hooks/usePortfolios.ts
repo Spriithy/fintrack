@@ -32,7 +32,7 @@ export function useCreatePortfolio() {
       return data
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['portfolios'] })
+      void queryClient.invalidateQueries({ queryKey: ['portfolios'] })
     },
   })
 }
@@ -46,7 +46,7 @@ export function useUpdatePortfolio() {
       return data
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['portfolios'] })
+      void queryClient.invalidateQueries({ queryKey: ['portfolios'] })
     },
   })
 }
@@ -59,7 +59,7 @@ export function useDeletePortfolio() {
       await api.delete(`/portfolios/${id}`)
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['portfolios'] })
+      void queryClient.invalidateQueries({ queryKey: ['portfolios'] })
     },
   })
 }

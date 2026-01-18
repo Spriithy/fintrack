@@ -48,7 +48,7 @@ export function PortfolioModal({ isOpen, onClose, portfolio }: PortfolioModalPro
     },
     onSubmit: async ({ value }) => {
       try {
-        if (isEditing && portfolio) {
+        if (portfolio) {
           await updatePortfolio.mutateAsync({ id: portfolio.id, ...value })
         } else {
           await createPortfolio.mutateAsync(value)
@@ -70,7 +70,7 @@ export function PortfolioModal({ isOpen, onClose, portfolio }: PortfolioModalPro
         onSubmit={(e) => {
           e.preventDefault()
           e.stopPropagation()
-          form.handleSubmit()
+          void form.handleSubmit()
         }}
         className="p-6 space-y-5"
       >

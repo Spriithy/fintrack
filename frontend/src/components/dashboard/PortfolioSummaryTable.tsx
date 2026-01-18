@@ -3,11 +3,11 @@ import { formatCurrency } from '@/lib/utils'
 import type { Portfolio, PortfolioSummary } from '@/types'
 
 interface PortfolioSummaryTableProps {
-  portfolioSummaries: Array<{
+  portfolioSummaries: {
     portfolio: Portfolio
     summary: PortfolioSummary | null
     isLoading: boolean
-  }>
+  }[]
   onSelectPortfolio: (portfolioId: number) => void
 }
 

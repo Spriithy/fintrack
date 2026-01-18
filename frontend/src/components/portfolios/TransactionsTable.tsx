@@ -135,7 +135,7 @@ export function TransactionsTable({ portfolioId, currency }: TransactionsTablePr
         const price = info.getValue()
         const tx = info.row.original
         // Price is in asset currency, not transaction currency
-        const priceCurrency = tx.asset?.currency || tx.currency
+        const priceCurrency = tx.asset?.currency ?? tx.currency
         return (
           <div className="text-right tabular-nums text-muted-foreground">
             {price ? formatCurrencyCode(Number(price), priceCurrency) : '-'}

@@ -61,11 +61,11 @@ export interface AggregatedData {
   assetTypeAllocations: AssetTypeAllocation[]
   portfolioWeights: PortfolioWeight[]
   monthlyDividends: MonthlyDividendByPortfolio[]
-  portfolioSummaries: Array<{
+  portfolioSummaries: {
     portfolio: Portfolio
     summary: PortfolioSummary | null
     isLoading: boolean
-  }>
+  }[]
   isLoading: boolean
   isError: boolean
 }
@@ -148,12 +148,12 @@ export function useDashboard(): AggregatedData {
     portfolios?.forEach((portfolio, index) => {
       const summaryQuery = summaryQueries[index]
       const dividendQuery = dividendQueries[index]
-      const summary = summaryQuery?.data
+      const summary = summaryQuery.data
 
       portfolioSummaries.push({
         portfolio,
         summary: summary ?? null,
-        isLoading: summaryQuery?.isLoading ?? false,
+        isLoading: summaryQuery.isLoading,
       })
 
       if (summary) {
@@ -219,12 +219,12 @@ export function useDashboard(): AggregatedData {
 
       // Add YTD dividends from ytdDividendQueries
       const ytdQuery = ytdDividendQueries[index]
-      if (ytdQuery?.data) {
+      if (ytdQuery.data) {
         ytdDividends += Number(ytdQuery.data.total_period) || 0
       }
 
       // Aggregate monthly dividends by portfolio (from last 12 months query)
-      if (dividendQuery?.data) {
+      if (dividendQuery.data) {
         dividendQuery.data.months.forEach((monthData) => {
           const existing = monthlyDividendsMap.get(monthData.month)
           const monthTotal = Number(monthData.total) || 0

@@ -251,6 +251,14 @@ class SaxoSyncService:
                 result.errors.append(f"Error processing dividend booking: {str(e)}")
                 result.error_count += 1
 
+        # Process standalone fees (fees not attached to specific trades)
+        for booking in bookings:
+            try:
+                self._process_fee_booking(booking, portfolio_id, result)
+            except Exception as e:
+                result.errors.append(f"Error processing fee booking: {str(e)}")
+                result.error_count += 1
+
     def _process_booking(
         self,
         booking: dict[str, Any],
@@ -402,6 +410,110 @@ class SaxoSyncService:
         self.db.flush()
         result.synced_count += 1
 
+    def _process_fee_booking(
+        self,
+        booking: dict[str, Any],
+        portfolio_id: int,
+        result: SyncResult,
+    ) -> None:
+        """Process standalone fee bookings (not attached to trades)."""
+        # Skip bookings that are already handled by other processors
+        bk_amount_type = booking.get("BkAmountType", "")
+
+        # Skip if this booking is related to a trade (handled in _sync_trades)
+        if booking.get("RelatedTradeId"):
+            return
+
+        # Skip cash movements (deposits/withdrawals) - handled in _process_booking
+        asset_type = booking.get("AssetType", "")
+        if asset_type == "Cash":
+            return
+
+        # Skip dividends and withholding tax - handled in _process_dividend_booking
+        if "Cash Dividend" in bk_amount_type or "Dividend" in bk_amount_type:
+            return
+        if "Withholding Tax" in bk_amount_type:
+            return
+
+        # Only process fee-type bookings with negative amounts
+        # Common fee types: Fee, Interest (when negative), Custodial Fee, etc.
+        amount = Decimal(str(booking.get("Amount", 0)))
+        if amount >= 0:
+            return  # Not a fee (positive amounts are rebates/credits)
+
+        # Fee types to capture
+        fee_types = {
+            "Fee",
+            "Commission",
+            "Interest",
+            "Custodial Fee",
+            "Account Fee",
+            "Platform Fee",
+            "Currency Conversion Fee",
+            "Booking Fee",
+        }
+
+        # Check if this looks like a fee
+        is_fee = any(ft.lower() in bk_amount_type.lower() for ft in fee_types)
+        if not is_fee:
+            # Also check by negative amount with no clear category
+            # Some brokers use generic "Booking" or similar
+            if bk_amount_type not in ("", "Booking"):
+                return  # Unknown type, skip
+
+        execution_date_str = booking.get("ValueDate", booking.get("Date", ""))
+        if not execution_date_str:
+            return
+
+        execution_date = self._parse_date(execution_date_str)
+        currency = booking.get("Currency", "EUR")
+        description = booking.get("InstrumentDescription", bk_amount_type)
+
+        # Make amount positive for storage
+        fee_amount = abs(amount)
+
+        # Check for duplicate
+        if self._is_duplicate_fee(portfolio_id, execution_date, fee_amount, description):
+            result.skipped_count += 1
+            return
+
+        tx = Transaction(
+            portfolio_id=portfolio_id,
+            type="FEE",
+            asset_id=None,
+            execution_date=execution_date,
+            quantity=None,
+            price=None,
+            amount=fee_amount,
+            currency=currency,
+            fees=Decimal("0"),
+            taxes=Decimal("0"),
+            notes=f"Saxo API sync - {description}" if description else "Saxo API sync",
+        )
+        self.db.add(tx)
+        self.db.flush()
+        result.synced_count += 1
+
+    def _is_duplicate_fee(
+        self,
+        portfolio_id: int,
+        execution_date: date,
+        amount: Decimal,
+        description: str,
+    ) -> bool:
+        """Check if a fee transaction already exists."""
+        existing = (
+            self.db.query(Transaction)
+            .filter(
+                Transaction.portfolio_id == portfolio_id,
+                Transaction.execution_date == execution_date,
+                Transaction.type == "FEE",
+                Transaction.amount == amount,
+            )
+            .first()
+        )
+        return existing is not None
+
     async def _sync_corporate_actions(
         self,
         account_key: str,
@@ -432,7 +544,11 @@ class SaxoSyncService:
         portfolio_id: int,
         result: SyncResult,
     ) -> None:
-        """Process a single corporate action (dividend)."""
+        """Process a single corporate action (dividend).
+
+        If a dividend for the same date/symbol already exists (from bookings),
+        update it with withholding tax info. Otherwise create a new transaction.
+        """
         action_type = action.get("CorporateActionType", "")
 
         # Only process dividends
@@ -446,6 +562,7 @@ class SaxoSyncService:
         execution_date = self._parse_date(execution_date_str)
         amount = Decimal(str(action.get("CashAmount", action.get("Amount", 0))))
         currency = action.get("Currency", "EUR")
+        withholding_tax = Decimal(str(action.get("WithholdingTax", 0)))
 
         # Get instrument info
         uic = action.get("Uic")
@@ -464,8 +581,14 @@ class SaxoSyncService:
         if not symbol:
             return
 
-        # Check for duplicate
-        if self._is_duplicate_dividend(portfolio_id, execution_date, symbol, amount):
+        # Check if there's already a dividend for this date and symbol from bookings
+        # If so, update it with tax info instead of creating a duplicate
+        existing_dividend = self._find_existing_dividend(portfolio_id, execution_date, symbol)
+        if existing_dividend:
+            # Update existing dividend with withholding tax if it's missing
+            if existing_dividend.taxes == Decimal("0") and withholding_tax > 0:
+                existing_dividend.taxes = withholding_tax
+                self.db.flush()
             result.skipped_count += 1
             return
 
@@ -488,7 +611,7 @@ class SaxoSyncService:
             amount=amount,
             currency=currency,
             fees=Decimal("0"),
-            taxes=Decimal(str(action.get("WithholdingTax", 0))),
+            taxes=withholding_tax,
             notes=f"Saxo API sync - {instrument_name}" if instrument_name else "Saxo API sync",
         )
         self.db.add(tx)
@@ -626,7 +749,7 @@ class SaxoSyncService:
         symbol: str,
         amount: Decimal,
     ) -> bool:
-        """Check if a dividend already exists."""
+        """Check if a dividend already exists (exact match including amount)."""
         existing = (
             self.db.query(Transaction)
             .join(Asset)
@@ -640,3 +763,26 @@ class SaxoSyncService:
             .first()
         )
         return existing is not None
+
+    def _find_existing_dividend(
+        self,
+        portfolio_id: int,
+        execution_date: date,
+        symbol: str,
+    ) -> Transaction | None:
+        """Find an existing dividend by date and symbol (ignoring amount).
+
+        Used to check if we should update an existing dividend with tax info
+        rather than creating a duplicate.
+        """
+        return (
+            self.db.query(Transaction)
+            .join(Asset)
+            .filter(
+                Transaction.portfolio_id == portfolio_id,
+                Transaction.execution_date == execution_date,
+                Transaction.type == "DIVIDEND",
+                Asset.symbol == symbol.upper(),
+            )
+            .first()
+        )

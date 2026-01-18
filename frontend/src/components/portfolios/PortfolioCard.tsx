@@ -18,6 +18,14 @@ export function PortfolioCard({ portfolio, onClick, onEdit, onDelete }: Portfoli
     onClick()
   }
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if ((e.target as HTMLElement).closest('button')) return
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      onClick()
+    }
+  }
+
   // Get a color based on account type
   const getAccountTypeColor = (type: string) => {
     switch (type) {
@@ -37,7 +45,11 @@ export function PortfolioCard({ portfolio, onClick, onEdit, onDelete }: Portfoli
   return (
     <div
       onClick={handleCardClick}
-      className="group relative bg-surface border border-border rounded-xl p-5 cursor-pointer transition-all duration-200 hover:border-primary/30 hover:shadow-lg hover:-translate-y-0.5"
+      onKeyDown={handleKeyDown}
+      tabIndex={0}
+      role="button"
+      aria-label={`Voir le portfolio ${portfolio.name}`}
+      className="group relative bg-surface border border-border rounded-xl p-5 cursor-pointer transition-all duration-200 hover:border-primary/30 hover:shadow-lg hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
     >
       {/* Decorative corner accent */}
       <div className="absolute top-0 right-0 w-16 h-16 overflow-hidden rounded-tr-xl">
@@ -81,20 +93,22 @@ export function PortfolioCard({ portfolio, onClick, onEdit, onDelete }: Portfoli
       <div className="flex items-center gap-2 pt-4 border-t border-border">
         <Button
           onPress={onEdit}
-          className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium bg-muted text-foreground rounded-lg hover:bg-secondary transition-colors pressed:scale-[0.98]"
+          className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium bg-muted text-foreground rounded-lg hover:bg-secondary transition-colors data-[pressed]:scale-[0.98] outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-primary/50"
         >
           <Pencil className="w-4 h-4" />
           Modifier
         </Button>
         <Button
           onPress={onDelete}
-          className="inline-flex items-center justify-center px-3 py-2.5 text-sm text-negative bg-negative-muted rounded-lg hover:bg-negative/10 transition-colors pressed:scale-[0.98]"
+          aria-label="Supprimer le portfolio"
+          className="inline-flex items-center justify-center px-3 py-2.5 text-sm text-negative bg-negative-muted rounded-lg hover:bg-negative/10 transition-colors data-[pressed]:scale-[0.98] outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-primary/50"
         >
           <Trash2 className="w-4 h-4" />
         </Button>
         <Button
           onPress={onClick}
-          className="inline-flex items-center justify-center px-3 py-2.5 text-sm bg-primary text-primary-foreground rounded-lg hover:bg-primary-hover transition-colors pressed:scale-[0.98]"
+          aria-label="Voir le portfolio"
+          className="inline-flex items-center justify-center px-3 py-2.5 text-sm bg-primary text-primary-foreground rounded-lg hover:bg-primary-hover transition-colors data-[pressed]:scale-[0.98] outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-primary/50"
         >
           <ChevronRight className="w-4 h-4" />
         </Button>

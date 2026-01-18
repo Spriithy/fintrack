@@ -1,6 +1,7 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import { Receipt } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
+import { CostsTooltip } from './tooltips'
 import type { CostsSummaryResponse, CostsPeriod } from '@/types'
 
 const COSTS_COLORS = {
@@ -18,38 +19,6 @@ interface CostsChartProps {
   isLoading?: boolean
   period: CostsPeriod
   onPeriodChange: (period: CostsPeriod) => void
-}
-
-interface TooltipPayload {
-  name: string
-  value: number
-  payload: {
-    name: string
-    value: number
-    color: string
-    percent: number
-  }
-}
-
-function CustomTooltip({ active, payload, currency }: { active?: boolean; payload?: TooltipPayload[]; currency: string }) {
-  if (!active || !payload || !payload.length) return null
-
-  const data = payload[0].payload
-  return (
-    <div className="bg-surface-elevated border border-border rounded-lg p-3 shadow-md">
-      <p className="font-medium text-foreground text-sm">{data.name}</p>
-      <div className="mt-1 space-y-0.5">
-        <p className="text-sm tabular-nums">
-          <span className="text-foreground font-medium">
-            {formatCurrency(data.value, currency)}
-          </span>
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {data.percent.toFixed(1)}% du total
-        </p>
-      </div>
-    </div>
-  )
 }
 
 export function CostsChart({ data, isLoading, period, onPeriodChange }: CostsChartProps) {
@@ -140,7 +109,7 @@ export function CostsChart({ data, isLoading, period, onPeriodChange }: CostsCha
                   <Cell key={`cell-${index}`} fill={entry.color} stroke="var(--color-surface)" strokeWidth={2} />
                 ))}
               </Pie>
-              <Tooltip content={<CustomTooltip currency={currency} />} />
+              <Tooltip content={<CostsTooltip currency={currency} />} />
             </PieChart>
           </ResponsiveContainer>
         </div>

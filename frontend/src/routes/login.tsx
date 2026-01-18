@@ -6,6 +6,7 @@ export const Route = createFileRoute('/login')({
     if (typeof window !== 'undefined') {
       const token = localStorage.getItem('access_token')
       if (token) {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error
         throw redirect({ to: '/dashboard' })
       }
     }
@@ -17,7 +18,7 @@ function LoginRoute() {
   const navigate = useNavigate()
 
   const handleSuccess = () => {
-    navigate({ to: '/dashboard' })
+    void navigate({ to: '/dashboard' })
   }
 
   return <LoginPage onSuccess={handleSuccess} />

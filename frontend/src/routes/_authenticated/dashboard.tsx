@@ -11,7 +11,7 @@ function DashboardRoute() {
   const navigate = useNavigate()
 
   const handleSelectPortfolio = (portfolioId: number) => {
-    navigate({
+    void navigate({
       to: '/portfolios/$portfolioId',
       params: { portfolioId: String(portfolioId) },
     })

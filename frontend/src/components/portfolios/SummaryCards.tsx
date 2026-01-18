@@ -61,7 +61,7 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
           {formatCurrency(cashBalance, currency)}
         </p>
         {/* Per-currency breakdown */}
-        {summary.cash_balances && summary.cash_balances.length > 0 ? (
+        {summary.cash_balances.length > 0 ? (
           <div className="mt-2 space-y-0.5">
             {summary.cash_balances.map((bal) => (
               <div key={bal.currency} className="flex justify-between text-xs text-muted-foreground">
